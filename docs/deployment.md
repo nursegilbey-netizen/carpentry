@@ -1,6 +1,29 @@
 # Deployment runbook (Hostinger Business)
 
-Confirmed 2026-12-08: PHP 8.3.37, MariaDB 10.5, SSH on, cron every minute, web root `public_html`.
+Confirmed 2026-12-08: PHP 8.3.37 (web), MariaDB 10.5, SSH on, cron every minute, web root `public_html`.
+
+**Important:** the SSH command line defaults to PHP 8.1. Always call PHP 8.3 explicitly:
+`/opt/alt/php83/usr/bin/php` (and Composer as `/opt/alt/php83/usr/bin/php /usr/local/bin/composer`).
+`crontab` is not available over SSH; add cron jobs in hPanel.
+
+## Staging (live since 2026-12-08)
+
+| Item | Value |
+| --- | --- |
+| URL | https://staging.gilbeycarpentry.com (browser password: `preview` + owner-chosen password) |
+| App folder | `~/gilbey-staging` (git checkout of `main`) |
+| Web folder | `~/domains/gilbeycarpentry.com/public_html/staging` → symlink to `~/gilbey-staging/public` |
+| Database | `u369442653_gilbey_staging` |
+| Mail | `MAIL_MAILER=log` (nothing is sent from staging) |
+| Cron (hPanel, every minute) | `/opt/alt/php83/usr/bin/php /home/u369442653/gilbey-staging/artisan schedule:run >> /dev/null 2>&1` |
+
+Update staging:
+```
+cd ~/gilbey-staging && git pull && /opt/alt/php83/usr/bin/php /usr/local/bin/composer install --no-dev -o --no-interaction && /opt/alt/php83/usr/bin/php artisan migrate --force && /opt/alt/php83/usr/bin/php artisan optimize && /opt/alt/php83/usr/bin/php artisan filament:optimize
+```
+
+**Production note:** the staging web folder lives inside the main `public_html`. Production must not replace `public_html` with a symlink (that would remove the staging folder); instead, point production at its own app with an `.htaccess` rewrite or per-file links that leave `public_html/staging` in place.
+
 
 ## One-time setup
 
