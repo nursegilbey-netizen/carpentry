@@ -1,6 +1,6 @@
 @extends('layouts.app', ['title' => 'Portfolio', 'description' => 'Cabinetry, range hoods, stairs and furniture built by Gilbey Carpentry.'])
 @section('content')
-@include('partials.page-head', ['eyebrow' => 'Portfolio', 'heading' => 'The work', 'lead' => 'Every project shown is real and described by its actual scope. Projects in the owner\'s own home are labeled as such.'])
+@include('partials.page-head', ['eyebrow' => 'Portfolio', 'heading' => 'The work', 'lead' => 'Every project shown is real and described by its actual scope.'])
 <div class="container-page mt-12">
     <nav aria-label="Filter projects" class="flex flex-wrap gap-2">
         <a href="{{ route('portfolio.index') }}" @class(['rounded-full border px-4 py-1.5 text-sm font-semibold no-underline', 'border-forest bg-forest text-linen' => ! $category, 'border-forest/30 text-forest hover:border-forest' => $category]) @if(! $category) aria-current="page" @endif>All</a>

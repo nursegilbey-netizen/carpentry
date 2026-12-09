@@ -87,4 +87,16 @@ class PublicPagesTest extends TestCase
         }
         $this->assertArrayHasKey('/portfolio/founder-kitchen-transformation', $seen, 'Portfolio cards must link by slug');
     }
+
+    public function test_reseeding_never_overwrites_owner_edits(): void
+    {
+        PortfolioProject::where('slug', 'founder-kitchen-transformation')->update(['title' => 'Kitchen Transformation']);
+        \App\Models\Service::where('slug', 'built-ins')->update(['summary' => 'Owner wording']);
+
+        $this->seed(ContentSeeder::class);
+
+        $this->assertSame('Kitchen Transformation', PortfolioProject::where('slug', 'founder-kitchen-transformation')->value('title'));
+        $this->assertSame('Owner wording', \App\Models\Service::where('slug', 'built-ins')->value('summary'));
+        $this->assertSame(13, PortfolioProject::where('slug', 'founder-kitchen-transformation')->first()->assets()->count());
+    }
 }

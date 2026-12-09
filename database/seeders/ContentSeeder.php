@@ -9,7 +9,9 @@ use App\Models\ServiceArea;
 use Illuminate\Database\Seeder;
 
 /**
- * Draft launch content. Everything here is owner-reviewable in the admin before launch.
+ * Draft launch content. Creates rows only when missing, so re-running never overwrites
+ * anything the owner has edited in the admin.
+ * Everything here is owner-reviewable in the admin before launch.
  * Prices are seeded from spec §7 but price_published stays false until the owner approves.
  */
 class ContentSeeder extends Seeder
@@ -60,7 +62,7 @@ class ContentSeeder extends Seeder
         ];
 
         foreach ($rows as $i => [$slug, $title, $summary, $cents, $featured, $body, $inc, $exc]) {
-            Service::updateOrCreate(['slug' => $slug], [
+            Service::firstOrCreate(['slug' => $slug], [
                 'title' => $title, 'summary' => $summary, 'body' => $body,
                 'inclusions' => $inc, 'exclusions' => $exc,
                 'starting_price_cents' => $cents, 'price_published' => false,
@@ -79,7 +81,7 @@ class ContentSeeder extends Seeder
             ['Senoia', 'selective', ['30276']], ['Tyrone', 'selective', ['30290']],
         ];
         foreach ($areas as $i => [$name, $tier, $zips]) {
-            ServiceArea::updateOrCreate(['name' => $name], ['tier' => $tier, 'zips' => $zips, 'sort' => $i, 'published' => true]);
+            ServiceArea::firstOrCreate(['name' => $name], ['tier' => $tier, 'zips' => $zips, 'sort' => $i, 'published' => true]);
         }
     }
 
@@ -95,7 +97,7 @@ class ContentSeeder extends Seeder
             ['What should I send with my inquiry?', 'A few photos of the space, rough dimensions if you have them, and what you want the room to do. Unknown dimensions or budget are fine.'],
         ];
         foreach ($faqs as $i => [$q, $a]) {
-            Faq::updateOrCreate(['question' => $q], ['answer' => $a, 'sort' => $i, 'published' => true]);
+            Faq::firstOrCreate(['question' => $q], ['answer' => $a, 'sort' => $i, 'published' => true]);
         }
     }
 
@@ -172,13 +174,15 @@ class ContentSeeder extends Seeder
         ];
 
         foreach ($projects as $i => $p) {
-            $project = PortfolioProject::updateOrCreate(['slug' => $p['slug']], [
+            if (PortfolioProject::where('slug', $p['slug'])->exists()) {
+                continue; // owner may have edited text or photos
+            }
+            $project = PortfolioProject::create(['slug' => $p['slug'],
                 'title' => $p['title'], 'summary' => $p['summary'], 'scope_text' => $p['scope'],
                 'year' => $p['year'], 'category' => $p['category'],
                 'is_personal_project' => true, 'consent_on_file' => false,
                 'featured' => $p['featured'], 'sort' => $i, 'published' => true,
             ]);
-            $project->assets()->delete();
             foreach ($p['assets'] as $j => [$file, $alt, $caption, $role, $pair]) {
                 $size = @getimagesize(public_path($base.$file.'-960.webp')) ?: [null, null];
                 $project->assets()->create([

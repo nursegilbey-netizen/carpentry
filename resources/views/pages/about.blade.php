@@ -13,7 +13,7 @@
         @if ($kitchen = \App\Models\PortfolioAsset::where('base_path', 'images/portfolio/hood-detail')->first())
             @include('partials.picture', ['asset' => $kitchen, 'sizes' => '(min-width: 1024px) 50vw, 100vw', 'class' => 'w-full rounded-sm'])
         @endif
-        <p class="text-sm text-charcoal/70">Range hood with a cedar trim band, from the owner's own kitchen.</p>
+        <p class="text-sm text-charcoal/70">Range hood with a cedar trim band.</p>
     </div>
 </div>
 @include('partials.cta')
