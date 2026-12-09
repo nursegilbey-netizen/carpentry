@@ -1,0 +1,67 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\PortfolioProject;
+use Database\Seeders\ContentSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+class PublicPagesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        $this->seed(ContentSeeder::class);
+    }
+
+    public static function routes(): array
+    {
+        return array_map(fn ($r) => [$r], ['/', '/services', '/services/range-hood-surrounds', '/portfolio', '/portfolio?category=Kitchens',
+            '/portfolio/founder-kitchen-transformation', '/process', '/about', '/service-areas', '/faq', '/contact',
+            '/start-project', '/privacy', '/terms', '/sitemap.xml']);
+    }
+
+    #[DataProvider('routes')]
+    public function test_public_route_renders(string $uri): void
+    {
+        $this->get($uri)->assertOk();
+    }
+
+    public function test_unpublished_or_unconsented_projects_are_hidden(): void
+    {
+        PortfolioProject::where('slug', 'trestle-console-table')->update(['published' => false]);
+        PortfolioProject::where('slug', 'reclaimed-wood-dresser')->update(['is_personal_project' => false, 'consent_on_file' => false]);
+
+        $this->get('/portfolio/trestle-console-table')->assertNotFound();
+        $this->get('/portfolio/reclaimed-wood-dresser')->assertNotFound();
+        $this->get('/portfolio')->assertDontSee('Red Oak Trestle Console')->assertDontSee('Reclaimed-Wood Dresser');
+        $this->get('/sitemap.xml')->assertDontSee('trestle-console-table');
+    }
+
+    public function test_prices_stay_hidden_until_owner_publishes_them(): void
+    {
+        $this->get('/services/range-hood-surrounds')->assertDontSee('$1,500');
+    }
+
+    public function test_no_street_address_or_unverified_claims_are_rendered(): void
+    {
+        foreach (['/', '/about', '/contact'] as $uri) {
+            $this->get($uri)
+                ->assertDontSee('Riverbend', false)
+                ->assertDontSee('licensed and insured', false)
+                ->assertDontSee('5-star', false);
+        }
+    }
+
+    public function test_local_business_schema_uses_city_only(): void
+    {
+        $html = $this->get('/')->getContent();
+        $this->assertStringContainsString('"addressLocality":"McDonough"', $html);
+        $this->assertStringNotContainsString('streetAddress', $html);
+    }
+}

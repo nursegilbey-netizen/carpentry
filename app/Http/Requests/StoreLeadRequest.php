@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreLeadRequest extends FormRequest
+{
+    public const BUDGETS = ['under_3k' => 'Under $3,000', '3k_7k' => '$3,000–7,000', '7k_15k' => '$7,000–15,000', '15k_plus' => '$15,000+', 'unsure' => 'Not sure yet'];
+    public const TIMINGS = ['asap' => 'As soon as possible', '1_3_months' => 'In 1–3 months', '3_6_months' => 'In 3–6 months', 'flexible' => 'Flexible / just planning'];
+    public const CHANNELS = ['email' => 'Email', 'phone' => 'Phone call', 'text' => 'Text message'];
+
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'email' => strtolower(trim((string) $this->input('email'))),
+            'zip' => trim((string) $this->input('zip')),
+            'phone' => preg_replace('/[^\d+]/', '', (string) $this->input('phone')) ?: null,
+        ]);
+    }
+
+    public function rules(): array
+    {
+        $u = config('gilbey.upload');
+
+        return [
+            'service_id' => ['nullable', Rule::exists('services', 'id')->where('published', true)],
+            'zip' => ['required', 'regex:/^\d{5}$/'],
+            'city' => ['nullable', 'string', 'max:80'],
+            'description' => ['required', 'string', 'min:20', 'max:4000'],
+            'dimensions' => ['nullable', 'string', 'max:500'],
+            'desired_finish' => ['nullable', 'string', 'max:120'],
+            'existing_conditions' => ['nullable', 'string', 'max:500'],
+            'budget_band' => ['nullable', Rule::in(array_keys(self::BUDGETS))],
+            'timing' => ['nullable', Rule::in(array_keys(self::TIMINGS))],
+            'photos' => ['nullable', 'array', 'max:'.$u['max_files']],
+            'photos.*' => ['file', 'image', 'mimes:'.implode(',', $u['mimes']), 'max:'.$u['max_kb'], 'dimensions:max_width=12000,max_height=12000'],
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email:rfc', 'max:190'],
+            'phone' => ['nullable', 'regex:/^\+?1?\d{10}$/'],
+            'preferred_channel' => ['required', Rule::in(array_keys(self::CHANNELS))],
+            'transactional_consent' => ['accepted'],
+            'marketing_consent' => ['nullable', 'boolean'],
+            'website' => ['prohibited'], // honeypot
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'zip.regex' => 'Please enter a 5-digit ZIP code.',
+            'description.min' => 'A sentence or two helps a lot. Please add a little more detail.',
+            'phone.regex' => 'Please enter a 10-digit US phone number.',
+            'photos.max' => 'Please attach :max photos or fewer.',
+            'photos.*.mimes' => 'Photos must be JPG, PNG or WebP.',
+            'photos.*.max' => 'Each photo must be under 10 MB.',
+            'photos.*.image' => 'One of the files is not a valid image.',
+            'transactional_consent.accepted' => 'Please confirm we may contact you about this inquiry.',
+            'website.prohibited' => 'Something went wrong. Please try again.',
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return ['preferred_channel' => 'contact preference'];
+    }
+}

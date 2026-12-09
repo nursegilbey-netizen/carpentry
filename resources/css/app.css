@@ -1,0 +1,52 @@
+@import 'tailwindcss';
+
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
+
+@theme {
+    --color-forest: #26332c;
+    --color-forest-700: #34453b;
+    --color-oak: #c6ad83;
+    --color-oak-200: #e6d9c2;
+    --color-linen: #f4efe5;
+    --color-walnut: #795b42;
+    --color-charcoal: #292929;
+
+    --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+@layer base {
+    html { @apply bg-linen text-charcoal antialiased; scroll-behavior: smooth; }
+    body { @apply font-sans text-[17px] leading-relaxed; }
+    h1, h2, h3 { @apply font-serif font-normal tracking-tight text-forest; }
+    a { @apply underline-offset-4; }
+    :focus-visible { outline: 3px solid var(--color-walnut); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+}
+
+@utility container-page { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
+@utility eyebrow { @apply text-xs font-semibold uppercase tracking-[0.18em] text-walnut; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-3 text-[15px] font-semibold no-underline transition-colors; }
+@utility btn-primary { @apply btn bg-forest text-linen hover:bg-forest-700; }
+@utility btn-outline { @apply btn border border-forest text-forest hover:bg-forest hover:text-linen; }
+@utility btn-light { @apply btn bg-linen text-forest hover:bg-white; }
+@utility rule { @apply h-px w-16 bg-oak; }
+@utility prose-gc { & p { @apply mb-4 max-w-prose; } }
+@utility field-label { @apply mb-1 block text-sm font-semibold text-forest; }
+@utility field { @apply w-full rounded-sm border border-charcoal/25 bg-white px-3 py-2.5 text-[16px] focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/30; }
+@utility field-help { @apply mt-1 text-sm text-charcoal/70; }
+@utility field-error { @apply mt-1 text-sm font-semibold text-red-800; }
+
+/* Before/after slider */
+.ba { position: relative; overflow: hidden; }
+.ba img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ba .ba-after { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--pos, 50%)); }
+.ba .ba-handle { position: absolute; top: 0; bottom: 0; left: var(--pos, 50%); width: 3px; background: var(--color-linen); transform: translateX(-50%); pointer-events: none; box-shadow: 0 0 0 1px rgb(0 0 0 / .25); }
+.ba .ba-handle::after { content: ''; position: absolute; top: 50%; left: 50%; width: 38px; height: 38px; transform: translate(-50%, -50%); border-radius: 999px; background: var(--color-linen); box-shadow: 0 1px 4px rgb(0 0 0 / .35); }
+.ba input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+.ba input[type=range]:focus-visible + .ba-handle::after { outline: 3px solid var(--color-walnut); outline-offset: 2px; }

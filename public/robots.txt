@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /admin
+Disallow: /start-project/received
+Sitemap: https://gilbeycarpentry.com/sitemap.xml
