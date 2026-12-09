@@ -51,6 +51,20 @@
                     <div data-options-for="{{ $s->slug }}" class="space-y-7">
                         <p class="text-sm font-semibold uppercase tracking-wider text-charcoal/60 [.is-enhanced_&]:hidden">{{ $s->title }}</p>
                         @foreach ($cfg['questions'] as $q)
+                            @if (($q['type'] ?? null) === 'counts')
+                                <div role="group" aria-labelledby="q-{{ $s->slug }}-{{ $q['key'] }}">
+                                    <p id="q-{{ $s->slug }}-{{ $q['key'] }}" class="field-label">{{ $q['label'] }}</p>
+                                    <div class="grid grid-cols-3 gap-3">
+                                        @foreach ($q['fields'] as $fk => $flabel)
+                                            <label class="block text-sm font-semibold text-forest">{{ $flabel }}
+                                                <input type="number" name="answers[{{ $q['key'] }}][{{ $fk }}]" inputmode="numeric" min="0" max="{{ \App\Support\Planner::MAX_COUNT }}" step="1" value="{{ old("answers.{$q['key']}.{$fk}") }}" class="field mt-1">
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                    @include('partials.err', ['f' => "answers.{$q['key']}"])
+                                </div>
+                                @continue
+                            @endif
                             @php($multi = ! empty($q['multiple']))
                             @php($hasIcons = collect($q['options'])->contains(fn ($o) => isset($o['icon']) && $o['icon'] !== 'unsure'))
                             <div role="{{ $multi ? 'group' : 'radiogroup' }}" aria-labelledby="q-{{ $s->slug }}-{{ $q['key'] }}">
@@ -90,23 +104,29 @@
             <div class="rounded-sm border border-forest/15 bg-white p-4" data-measure-block>
                 <p class="field-label">Rough measurements</p>
                 <p class="field-help !mt-0 mb-3">A tape measure is plenty. Skip any you don't know.</p>
+                @php($oldSlug = old('service_id') ? $services->firstWhere('id', old('service_id'))?->slug : null)
                 @foreach ($measureSlugs as $slug)
-                    @php($cfg = \App\Support\Planner::measureFor($slug ?: null))
-                    <div data-measure-for="{{ $slug }}" @if($slug !== (string) ($services->firstWhere('id', old('service_id', $preselect))?->slug ?? '')) hidden @endif>
-                        <p class="mb-2 text-sm text-charcoal/70">{{ $cfg['mode'] === 'room' ? 'Measure the room along the floor, and the ceiling height.' : 'Measure the space where it will go.' }}</p>
-                        @include('planner.measure', ['mode' => $cfg['mode'], 'fields' => $cfg['fields'], 'slug' => $slug])
-                        <div class="mt-3 space-y-3" data-measure-items data-max="{{ $cfg['max'] }}">
-                            @foreach ((old('service_id') && $slug === ($services->firstWhere('id', old('service_id'))?->slug) ? array_values((array) old('m.'.$slug, [[]])) : [[]]) as $i => $oldItem)
-                                @include('planner.measure-item', ['cfg' => $cfg, 'i' => $i, 'old' => $oldItem, 'key' => $slug ?: 'other'])
-                            @endforeach
-                        </div>
-                        @if ($cfg['multiple'])
-                            <template data-measure-template>@include('planner.measure-item', ['cfg' => $cfg, 'i' => '__I__', 'old' => [], 'key' => $slug ?: 'other'])</template>
-                            <button type="button" class="btn-outline mt-3 !px-3 !py-2 !text-sm" data-add-item hidden>+ {{ $cfg['add_label'] ?? 'Add another' }}</button>
-                        @endif
+                    @php($measure = \App\Support\Planner::measureFor($slug ?: null))
+                    <div data-measure-for="{{ $slug }}" class="space-y-6" @if($slug !== (string) ($services->firstWhere('id', old('service_id', $preselect))?->slug ?? '')) hidden @endif>
+                        @foreach ($measure['parts'] as $p => $cfg)
+                            <div data-measure-part @class(['border-t border-forest/10 pt-5' => $p > 0])>
+                                @if (count($measure['parts']) > 1)<p class="mb-1 font-semibold text-forest">{{ $cfg['item'] }}{{ $cfg['multiple'] && ! str_ends_with($cfg['item'], 's') ? 's' : '' }}</p>@endif
+                                <p class="mb-2 text-sm text-charcoal/70">{{ $cfg['intro'] ?? ($cfg['mode'] === 'room' ? 'Measure the room along the floor, and the ceiling height.' : 'Measure the space where it will go.') }}</p>
+                                @include('planner.measure', ['mode' => $cfg['mode'], 'fields' => $cfg['fields'], 'uid' => ($slug ?: 'other').'-'.$p])
+                                <div class="mt-3 space-y-3" data-measure-items data-max="{{ $cfg['max'] }}">
+                                    @foreach (($oldSlug !== null && $slug === $oldSlug ? array_values((array) old("m.{$slug}.{$p}", [[]])) : [[]]) ?: [[]] as $i => $oldItem)
+                                        @include('planner.measure-item', ['cfg' => $cfg, 'p' => $p, 'i' => $i, 'old' => $oldItem, 'key' => $slug ?: 'other'])
+                                    @endforeach
+                                </div>
+                                @if ($cfg['multiple'])
+                                    <template data-measure-template>@include('planner.measure-item', ['cfg' => $cfg, 'p' => $p, 'i' => '__I__', 'old' => [], 'key' => $slug ?: 'other'])</template>
+                                    <button type="button" class="btn-outline mt-3 !px-3 !py-2 !text-sm" data-add-item hidden>+ {{ $cfg['add_label'] ?? 'Add another' }}</button>
+                                @endif
+                            </div>
+                        @endforeach
                     </div>
                 @endforeach
-                @foreach (['ft', 'in'] as $u)@foreach ($errors->get("m.*.*.*.{$u}") as $msgs)<p class="field-error">{{ $msgs[0] }}</p>@break @endforeach @endforeach
+                @foreach (['ft', 'in'] as $u)@foreach ($errors->get("m.*.*.*.*.{$u}") as $msgs)<p class="field-error">{{ $msgs[0] }}</p>@break @endforeach @endforeach
                 <label class="mt-4 flex items-center gap-3 text-[15px]"><input type="checkbox" name="measure_unsure" value="1" data-measure-unsure @checked(old('measure_unsure'))> I'm not sure yet. Measurements can be taken at the consultation.</label>
             </div>
             <div class="grid gap-6 sm:grid-cols-2">
@@ -137,6 +157,11 @@
             <legend tabindex="-1" class="mb-2 font-serif text-2xl text-forest">Photos</legend>
             <div>
                 <label for="photos" class="field-label">Photos of the space</label>
+                @foreach ($services as $s)
+                    @if (! empty($planner[$s->slug]['photo_tip']))
+                        <p class="mb-2 rounded-sm bg-oak-200/40 px-3 py-2 text-[15px] text-forest" data-tip-for="{{ $s->slug }}" @if($s->slug !== ($services->firstWhere('id', old('service_id', $preselect))?->slug)) hidden @endif><span class="font-semibold">Most helpful:</span> {{ $planner[$s->slug]['photo_tip'] }}</p>
+                    @endif
+                @endforeach
                 <p id="photos-help" class="field-help !mt-0 mb-3">Up to {{ config('gilbey.upload.max_files') }} photos. After adding one, you can draw on it to point things out and add a note. Photos stay private, location data is removed, and they're never published.</p>
                 <input id="photos" name="photos[]" type="file" multiple accept="image/jpeg,image/png,image/webp" data-max="{{ config('gilbey.upload.max_files') }}" class="field file:mr-3 file:rounded-sm file:border-0 file:bg-forest file:px-3 file:py-1.5 file:text-linen" aria-describedby="photos-help">
                 <p class="field-help" data-photo-list aria-live="polite"></p>

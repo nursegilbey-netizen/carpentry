@@ -20,31 +20,37 @@ final class Planner
         return config("planner.{$slug}") ?? ['measure' => ['mode' => 'piece', 'item' => 'Area'], 'questions' => []];
     }
 
+    public const MAX_COUNT = 500;
+
     /**
-     * What to measure for a service, with field labels resolved.
+     * What to measure for a service: one or more parts, each with field labels resolved.
      *
-     * @return array{mode: string, item: string, multiple: bool, max: int, add_label: ?string, fields: array<string, string>}
+     * @return array{parts: array<int, array{mode: string, item: string, multiple: bool, max: int, add_label: ?string, intro: ?string, fields: array<string, string>}>}
      */
     public static function measureFor(?string $slug): array
     {
-        $m = self::forService($slug)['measure'];
-        $fields = [];
-        foreach (self::FIELD_DEFAULTS[$m['mode']] ?? [] as $key => $label) {
-            $override = $m['fields'][$key] ?? null;
-            if ($override !== false) {
-                $fields[$key] = $override ?? $label;
+        $m = self::forService($slug)['measure'] ?? [];
+        $parts = $m['parts'] ?? (isset($m['mode']) ? [$m] : [['mode' => 'piece', 'item' => 'Area']]);
+        $out = [];
+        foreach ($parts as $part) {
+            $fields = [];
+            foreach (self::FIELD_DEFAULTS[$part['mode']] ?? [] as $key => $label) {
+                $override = $part['fields'][$key] ?? null;
+                if ($override !== false) {
+                    $fields[$key] = $override ?? $label;
+                }
             }
+            $multiple = (bool) ($part['multiple'] ?? false);
+            $out[] = ['mode' => $part['mode'], 'item' => $part['item'] ?? 'Area', 'multiple' => $multiple,
+                'max' => $multiple ? min(self::MAX_MEASURE_ITEMS, (int) ($part['max'] ?? self::MAX_MEASURE_ITEMS)) : 1,
+                'add_label' => $part['add_label'] ?? null, 'intro' => $part['intro'] ?? null, 'fields' => $fields, 'words' => $part['words'] ?? null];
         }
 
-        $multiple = (bool) ($m['multiple'] ?? false);
-
-        return ['mode' => $m['mode'], 'item' => $m['item'] ?? 'Area', 'multiple' => $multiple,
-            'max' => $multiple ? min(self::MAX_MEASURE_ITEMS, (int) ($m['max'] ?? self::MAX_MEASURE_ITEMS)) : 1,
-            'add_label' => $m['add_label'] ?? null, 'fields' => $fields];
+        return ['parts' => $out];
     }
 
     /**
-     * Turns posted m[i][field][ft|in] into stored measurements.
+     * Turns posted m[part][item][field][ft|in] into stored measurements.
      *
      * @return array{unsure: true}|array{items: array<int, array>}|null
      */
@@ -53,30 +59,50 @@ final class Planner
         if ($unsure) {
             return ['unsure' => true];
         }
-        $cfg = self::measureFor($slug);
-        if ($cfg['mode'] === 'none') {
-            return null;
-        }
         $items = [];
-        foreach (array_slice(array_values($posted), 0, $cfg['max']) as $i => $row) {
-            $item = [];
-            foreach (array_keys($cfg['fields']) as $f) {
-                $ft = $row[$f]['ft'] ?? null;
-                $in = $row[$f]['in'] ?? null;
-                if (($ft === null || $ft === '') && ($in === null || $in === '')) {
-                    continue;
+        foreach (self::measureFor($slug)['parts'] as $p => $cfg) {
+            $rows = is_array($posted[$p] ?? null) ? $posted[$p] : [];
+            $n = 0;
+            foreach (array_slice(array_values($rows), 0, $cfg['max']) as $row) {
+                $n++;
+                $item = [];
+                foreach (array_keys($cfg['fields']) as $f) {
+                    $ft = $row[$f]['ft'] ?? null;
+                    $in = $row[$f]['in'] ?? null;
+                    if (($ft === null || $ft === '') && ($in === null || $in === '')) {
+                        continue;
+                    }
+                    $total = round(((float) $ft) * 12 + (float) $in, 1);
+                    if ($total > 0) {
+                        $item["{$f}_in"] = $total;
+                    }
                 }
-                $total = round(((float) $ft) * 12 + (float) $in, 1);
-                if ($total > 0) {
-                    $item["{$f}_in"] = $total;
+                if ($item) {
+                    $items[] = ['label' => $cfg['multiple'] ? "{$cfg['item']} {$n}" : $cfg['item'], 'mode' => $cfg['mode']] + ($cfg['words'] ? ['words' => $cfg['words']] : []) + $item;
                 }
-            }
-            if ($item) {
-                $items[] = ['label' => $cfg['multiple'] ? "{$cfg['item']} ".($i + 1) : $cfg['item'], 'mode' => $cfg['mode']] + $item;
             }
         }
 
         return $items ? ['items' => $items] : null;
+    }
+
+    /** Whole numbers 0..MAX_COUNT for a counts question; null when nothing usable or anything invalid. */
+    private static function counts(array $q, mixed $given, bool &$invalid = false): ?array
+    {
+        $out = [];
+        foreach ((array) $given as $k => $v) {
+            if ($v === null || $v === '') {
+                continue;
+            }
+            if (! isset($q['fields'][$k]) || ! is_scalar($v) || ! ctype_digit((string) $v) || (int) $v > self::MAX_COUNT) {
+                $invalid = true;
+
+                continue;
+            }
+            $out[$k] = (int) $v;
+        }
+
+        return $out ?: null;
     }
 
     /**
@@ -90,6 +116,13 @@ final class Planner
         foreach (self::forService($slug)['questions'] as $q) {
             $given = $answers[$q['key']] ?? null;
             if ($given === null || $given === '' || $given === []) {
+                continue;
+            }
+            if (($q['type'] ?? null) === 'counts') {
+                if ($c = self::counts($q, $given)) {
+                    $clean[$q['key']] = $c;
+                }
+
                 continue;
             }
             $valid = array_map('strval', array_keys($q['options'])); // numeric keys like '36' become ints in PHP arrays
@@ -123,6 +156,15 @@ final class Planner
             if (! $q) {
                 continue; // answers for another service are ignored, not errors
             }
+            if (($q['type'] ?? null) === 'counts') {
+                $invalid = ! is_array($given);
+                self::counts($q, $given, $invalid);
+                if ($invalid) {
+                    $bad[] = $key;
+                }
+
+                continue;
+            }
             $valid = array_map('strval', array_keys($q['options'])); // numeric keys like '36' become ints in PHP arrays
             $vals = array_map('strval', (array) $given);
             if ((empty($q['multiple']) && count($vals) > 1) || array_diff($vals, $valid)) {
@@ -139,6 +181,11 @@ final class Planner
         $out = [];
         foreach (self::forService($service?->slug)['questions'] as $q) {
             if (! isset($answers[$q['key']])) {
+                continue;
+            }
+            if (($q['type'] ?? null) === 'counts') {
+                $out[$q['label']] = collect((array) $answers[$q['key']])->map(fn ($n, $k) => ($q['fields'][$k] ?? $k).': '.$n)->implode(', ');
+
                 continue;
             }
             $labels = array_map(fn ($v) => $q['options'][$v]['label'] ?? $v, (array) $answers[$q['key']]);
@@ -162,6 +209,9 @@ final class Planner
             $words = ($item['mode'] ?? 'piece') === 'room'
                 ? ['length_in' => 'long', 'width_in' => 'wide', 'height_in' => 'ceiling']
                 : ['width_in' => 'wide', 'height_in' => 'high', 'depth_in' => 'deep'];
+            foreach ((array) ($item['words'] ?? []) as $f => $word) {
+                $words["{$f}_in"] = $word; // e.g. countertops read "9′ long"
+            }
             $parts = [];
             foreach ($words as $k => $word) {
                 if (! empty($item[$k])) {
@@ -169,7 +219,7 @@ final class Planner
                 }
             }
             if ($parts) {
-                $lines[] = (isset($item['label']) && count($items) > 1 ? $item['label'].': ' : (isset($item['label']) ? $item['label'].': ' : '')).implode(' × ', $parts);
+                $lines[] = (isset($item['label']) ? $item['label'].': ' : '').implode(' × ', $parts);
             }
         }
 

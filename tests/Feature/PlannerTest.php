@@ -53,7 +53,7 @@ class PlannerTest extends TestCase
     {
         $this->post('/start-project', $this->payload([
             'answers' => ['hood_shape' => 'tapered', 'insert_width' => '36', 'finish' => 'mixed', 'door_style' => 'shaker'],
-            'm' => ['range-hood-surrounds' => [['width' => ['ft' => '6', 'in' => '2'], 'height' => ['ft' => '9']]]],
+            'm' => ['range-hood-surrounds' => [[['width' => ['ft' => '6', 'in' => '2'], 'height' => ['ft' => '9']]]]],
         ]))->assertRedirect('/start-project/received');
 
         $lead = Lead::firstOrFail();
@@ -70,7 +70,7 @@ class PlannerTest extends TestCase
 
     public function test_not_sure_measurements(): void
     {
-        $this->post('/start-project', $this->payload(['measure_unsure' => '1', 'm' => ['range-hood-surrounds' => [['width' => ['ft' => '6']]]]]));
+        $this->post('/start-project', $this->payload(['measure_unsure' => '1', 'm' => ['range-hood-surrounds' => [[['width' => ['ft' => '6']]]]]]));
         $this->assertSame(['unsure' => true], Lead::firstOrFail()->measurements);
     }
 
@@ -105,7 +105,7 @@ class PlannerTest extends TestCase
     public function test_owner_email_lists_the_choices(): void
     {
         $this->post('/start-project', $this->payload([
-            'answers' => ['hood_shape' => 'curved', 'insert_width' => '48'], 'm' => ['range-hood-surrounds' => [['width' => ['ft' => '8']]]],
+            'answers' => ['hood_shape' => 'curved', 'insert_width' => '48'], 'm' => ['range-hood-surrounds' => [[['width' => ['ft' => '8']]]]],
         ]));
         $html = (new NewLeadForOwner(Lead::firstOrFail()))->render();
         $this->assertStringContainsString('Hood shape: Curved', $html);
@@ -116,8 +116,8 @@ class PlannerTest extends TestCase
     public function test_rooms_use_length_width_and_ceiling_height(): void
     {
         $this->post('/start-project', $this->payload([
-            'service_id' => Service::where('slug', 'cabinet-transformations')->value('id'),
-            'm' => ['cabinet-transformations' => [['length' => ['ft' => '14'], 'width' => ['ft' => '12', 'in' => '6'], 'height' => ['ft' => '9']]]],
+            'service_id' => Service::where('slug', 'kitchen-transformations')->value('id'),
+            'm' => ['kitchen-transformations' => [[['length' => ['ft' => '14'], 'width' => ['ft' => '12', 'in' => '6'], 'height' => ['ft' => '9']]]]],
         ]))->assertRedirect('/start-project/received');
         $this->assertSame('Kitchen: 14′ long × 12′ 6″ wide × 9′ ceiling', \App\Support\Planner::describeMeasurements(Lead::firstOrFail()->measurements));
     }
@@ -127,20 +127,60 @@ class PlannerTest extends TestCase
         $this->post('/start-project', $this->payload([
             'service_id' => Service::where('slug', 'fireplace-built-ins')->value('id'),
             'm' => [
-                'fireplace-built-ins' => [['width' => ['ft' => '4', 'in' => '6'], 'height' => ['ft' => '9']], ['width' => ['ft' => '4']]],
-                'range-hood-surrounds' => [['width' => ['ft' => '99']]], // other services' fields are ignored
+                'fireplace-built-ins' => [
+                    [['width' => ['ft' => '5'], 'height' => ['ft' => '4', 'in' => '6'], 'depth' => ['in' => '8']]],
+                    [['width' => ['ft' => '4', 'in' => '6'], 'height' => ['ft' => '9']], ['width' => ['ft' => '4']]],
+                ],
+                'range-hood-surrounds' => [[['width' => ['ft' => '99']]]], // other services' fields are ignored
             ],
         ]))->assertRedirect('/start-project/received');
         $m = Lead::firstOrFail()->measurements;
-        $this->assertCount(2, $m['items']);
-        $this->assertSame(['Side 1', 'Side 2'], array_column($m['items'], 'label'));
-        $this->assertSame('Side 1: 4′ 6″ wide × 9′ high; Side 2: 4′ wide', \App\Support\Planner::describeMeasurements($m));
+        $this->assertSame(['Fireplace', 'Side 1', 'Side 2'], array_column($m['items'], 'label'));
+        $this->assertSame('Fireplace: 5′ wide × 4′ 6″ high × 8″ deep; Side 1: 4′ 6″ wide × 9′ high; Side 2: 4′ wide', \App\Support\Planner::describeMeasurements($m));
+    }
+
+    public function test_built_ins_are_numbered_as_walls(): void
+    {
+        $this->post('/start-project', $this->payload([
+            'service_id' => Service::where('slug', 'built-ins')->value('id'),
+            'm' => ['built-ins' => [[['width' => ['ft' => '10']], ['width' => ['ft' => '6']]]]],
+        ]))->assertRedirect('/start-project/received');
+        $this->assertSame(['Wall 1', 'Wall 2'], array_column(Lead::firstOrFail()->measurements['items'], 'label'));
+    }
+
+    public function test_kitchen_counts_and_countertops(): void
+    {
+        $this->post('/start-project', $this->payload([
+            'service_id' => Service::where('slug', 'kitchen-transformations')->value('id'),
+            'answers' => ['counts' => ['cabinets' => '18', 'doors' => '24', 'drawers' => '']],
+            'm' => ['kitchen-transformations' => [[], [['width' => ['ft' => '9'], 'depth' => ['ft' => '2', 'in' => '1']], ['width' => ['ft' => '4']]]]],
+        ]))->assertRedirect('/start-project/received');
+        $lead = Lead::firstOrFail();
+        $this->assertSame(['cabinets' => 18, 'doors' => 24], $lead->answers['counts']);
+        $this->assertSame('Countertop section 1: 9′ long × 2′ 1″ deep; Countertop section 2: 4′ long', \App\Support\Planner::describeMeasurements($lead->measurements));
+        $html = (new NewLeadForOwner($lead))->render();
+        $this->assertStringContainsString('Cabinets: 18, Doors: 24', $html);
+    }
+
+    public function test_bad_counts_are_rejected(): void
+    {
+        $this->post('/start-project', $this->payload([
+            'service_id' => Service::where('slug', 'kitchen-transformations')->value('id'),
+            'answers' => ['counts' => ['cabinets' => '-3']],
+        ]))->assertSessionHasErrors('answers.counts');
+        $this->assertSame(0, Lead::count());
+    }
+
+    public function test_old_cabinet_page_redirects_to_kitchen(): void
+    {
+        $this->get('/services/cabinet-transformations')->assertRedirect('/services/kitchen-transformations')->assertStatus(301);
+        $this->get('/services/kitchen-transformations')->assertOk()->assertSee('Kitchen Transformations');
     }
 
     public function test_bad_measurements_are_rejected(): void
     {
-        $this->post('/start-project', $this->payload(['m' => ['range-hood-surrounds' => [['width' => ['ft' => '6', 'in' => '14']]]]]))
-            ->assertSessionHasErrors('m.range-hood-surrounds.0.width.in');
+        $this->post('/start-project', $this->payload(['m' => ['range-hood-surrounds' => [[['width' => ['ft' => '6', 'in' => '14']]]]]]))
+            ->assertSessionHasErrors('m.range-hood-surrounds.0.0.width.in');
     }
 
     public function test_owner_picked_sample_photos_replace_the_automatic_set(): void

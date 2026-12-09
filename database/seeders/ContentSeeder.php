@@ -27,7 +27,7 @@ class ContentSeeder extends Seeder
     private function services(): void
     {
         $rows = [
-            ['cabinet-transformations', 'Cabinet Transformations', 'Keep the boxes that are sound, change everything you see: new doors, extensions to the ceiling, added cabinets, and a painted or stained finish.', 750000, true,
+            ['kitchen-transformations', 'Kitchen Transformations', 'Keep the cabinet boxes that are sound and change everything you see: new doors and drawer fronts, extensions to the ceiling, added cabinets, and a painted or stained finish.', 750000, true,
                 "Most kitchens don't need to be torn out. Solid cabinet boxes can be extended, re-faced and joined by new pieces built to match, so the room looks new without the cost or dust of a full replacement.",
                 ['Assessment of which cabinets are worth keeping', 'Upper extensions to the ceiling', 'New matching cabinets where the layout needs them', 'Shop-built doors and drawer fronts', 'Coordinated finish through a finishing partner'],
                 ['Plumbing, electrical or gas work', 'Countertop fabrication in stone or quartz', 'Structural changes to walls']],
@@ -62,7 +62,7 @@ class ContentSeeder extends Seeder
         ];
 
         $cards = [
-            'cabinet-transformations' => 'images/portfolio/kitchen-after', 'range-hood-surrounds' => 'images/portfolio/hood-detail',
+            'kitchen-transformations' => 'images/portfolio/kitchen-after', 'range-hood-surrounds' => 'images/portfolio/hood-detail',
             'built-ins' => 'images/portfolio/reeded-glass-door', 'coffee-bars' => 'images/portfolio/butcher-block',
             'architectural-trim' => 'images/portfolio/stairs-after', 'custom-furniture' => 'images/portfolio/console-table-front',
         ];

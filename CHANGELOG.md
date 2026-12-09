@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-09 (planner, round 3)
+- "Cabinet Transformations" is now "Kitchen Transformations" (old page address redirects; title only renamed if it hadn't been edited).
+- Kitchen: rough count of cabinets, doors and drawers, plus optional countertop sections (length × depth).
+- Fireplace: measures the fireplace itself as well as each side (up to two).
+- Built-ins: each one is labelled Wall 1, Wall 2, and so on.
+- Measuring step supports several parts per project; diagram letters moved clear of the lines.
+- Photo step shows a tip for which photos help most for the chosen project.
+
 ## [Unreleased] - M1
 ### Changed (planner measurements)
 - Measuring step now follows the project: rooms ask length × width × ceiling height; builds ask width × height × depth with project-specific wording (e.g. "Countertop to ceiling"). Builds with several parts (built-ins, fireplace sides, office walls, trim rooms) get "Add another"; fireplace capped at two sides. Stored as `measurements.items[]`.

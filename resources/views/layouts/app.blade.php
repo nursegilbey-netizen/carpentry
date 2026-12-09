@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ isset($title) ? $title.' | '.$b['name'] : $b['name'].' | '.$b['descriptor'].' in '.$b['locality'].', '.$b['region'] }}</title>
-    <meta name="description" content="{{ $description ?? 'Custom cabinetry, cabinet transformations, built-ins, range hood surrounds and architectural trim in McDonough and Henry County, Georgia.' }}">
+    <meta name="description" content="{{ $description ?? 'Custom cabinetry, kitchen transformations, built-ins, range hood surrounds and architectural trim in McDonough and Henry County, Georgia.' }}">
     <link rel="canonical" href="{{ $canonical ?? url()->current() }}">
     <meta property="og:title" content="{{ $title ?? $b['name'] }}">
     <meta property="og:description" content="{{ $description ?? $b['tagline'] }}">

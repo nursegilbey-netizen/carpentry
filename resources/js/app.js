@@ -45,6 +45,7 @@ if (planner) {
     // Service choice drives which option group and measuring block are shown.
     const groups = [...planner.querySelectorAll('[data-options-for]')];
     const measureBlocks = [...planner.querySelectorAll('[data-measure-for]')];
+    const tips = [...planner.querySelectorAll('[data-tip-for]')];
     const unsure = planner.querySelector('[data-measure-unsure]');
     const selectedSlug = () => planner.querySelector('input[name=service_id]:checked')?.dataset.slug || '';
     const syncMeasureInputs = () => measureBlocks.forEach((b) => {
@@ -59,11 +60,12 @@ if (planner) {
             g.querySelectorAll('input').forEach((el) => { el.disabled = !on; });
         });
         measureBlocks.forEach((b) => { b.hidden = b.dataset.measureFor !== slug; });
+        tips.forEach((t) => { t.hidden = t.dataset.tipFor !== slug; });
         syncMeasureInputs();
     };
 
-    // "Add another" for builds with several parts (fireplace sides, built-ins, rooms...).
-    measureBlocks.forEach((block) => {
+    // "Add another" for things measured more than once (walls, fireplace sides, countertop runs, rooms...).
+    planner.querySelectorAll('[data-measure-part]').forEach((block) => {
         const items = block.querySelector('[data-measure-items]');
         const tplEl = block.querySelector('[data-measure-template]');
         const add = block.querySelector('[data-add-item]');
@@ -71,7 +73,7 @@ if (planner) {
         const max = Number(items.dataset.max || 6);
         const renumber = () => {
             [...items.children].forEach((item, n) => {
-                item.querySelectorAll('[data-name]').forEach((el) => { el.name = el.dataset.name.replace(/\]\[(\d+|__I__)\]\[/, `][${n}][`); });
+                item.querySelectorAll('[data-name]').forEach((el) => { el.name = el.dataset.name.replace(/\[(\d+|__I__)\](\[[a-z]+\]\[(?:ft|in)\])$/, `[${n}]$2`); });
                 const num = item.querySelector('[data-item-number]'); if (num) num.textContent = n + 1;
                 const rm = item.querySelector('[data-remove-item]'); if (rm) rm.hidden = items.children.length === 1;
             });
