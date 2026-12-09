@@ -20,6 +20,18 @@ class PortfolioProject extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        // Hard rule: customer work is never published without consent on file.
+        static::saving(function (self $p) {
+            if ($p->published && ! $p->is_personal_project && ! $p->consent_on_file) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'published' => 'Customer projects need written consent on file before they can be published.',
+                ]);
+            }
+        });
+    }
+
     public function assets(): HasMany
     {
         return $this->hasMany(PortfolioAsset::class)->orderBy('sort');

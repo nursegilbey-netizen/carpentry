@@ -25,3 +25,13 @@ Route::post('/start-project', [LeadController::class, 'store'])->middleware('thr
 Route::get('/start-project/received', [LeadController::class, 'received'])->name('leads.received');
 
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
+
+// Private lead photos: owner only, streamed from outside the web root.
+Route::get('/admin/attachments/{attachment}', function (\App\Models\Attachment $attachment) {
+    abort_unless(auth()->user()?->isOwner(), 403);
+
+    return \Illuminate\Support\Facades\Storage::disk($attachment->disk)->response($attachment->path, null, [
+        'Cache-Control' => 'private, no-store',
+        'X-Content-Type-Options' => 'nosniff',
+    ]);
+})->middleware(['web', 'auth'])->name('admin.attachments.show');

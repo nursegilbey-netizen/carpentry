@@ -33,6 +33,19 @@ final class LeadStatus
         self::CONVERTED => [],
     ];
 
+    public const LABELS = [
+        self::NEW => 'New', self::NEEDS_INFORMATION => 'Needs information', self::QUALIFIED => 'Qualified',
+        self::CONSULTATION_REQUESTED => 'Consultation requested', self::CONSULTATION_SCHEDULED => 'Consultation scheduled',
+        self::ESTIMATE_DRAFT => 'Estimate draft', self::ON_HOLD => 'On hold', self::DECLINED => 'Declined',
+        self::CANCELLED => 'Cancelled', self::CONVERTED => 'Converted to project',
+    ];
+
+    /** @return array<string, string> allowed next states with labels */
+    public static function nextOptions(string $from): array
+    {
+        return array_intersect_key(self::LABELS, array_flip(self::TRANSITIONS[$from] ?? []));
+    }
+
     public static function canTransition(string $from, string $to): bool
     {
         return in_array($to, self::TRANSITIONS[$from] ?? [], true);

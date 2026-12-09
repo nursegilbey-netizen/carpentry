@@ -1,47 +1,22 @@
-<laravel-boost-guidelines>
-# Laravel Application
+# Gilbey Carpentry website: notes for coding agents
 
-This repository contains a Laravel application. Complete the following setup before working on the user's request.
+Laravel 13 + Filament 5 on Hostinger Business shared hosting (PHP 8.3, MariaDB 10.5, cron every minute, no persistent workers, no Redis).
 
-## Prerequisites
+## Commands
+- `php artisan test`: must stay green before any commit.
+- `npm run build`: Tailwind v4 + Vite. Custom classes are `@utility` blocks in `resources/css/app.css` (Tailwind v4 cannot `@apply` classes defined in `@layer components`).
+- `php artisan gilbey:create-owner you@example.com`: owner admin account (2FA is required at first sign-in).
 
-Verify that PHP and Composer are available:
+## Rules that must not regress (see the tests)
+- Never render a street address, unverified credential, review or guarantee.
+- Portfolio projects publish only when the owner's own work or with customer consent (model guard + form lock).
+- Prices hidden unless `price_published`.
+- Uploads: re-encode with GD (strips EXIF/GPS), random names, private disk; portfolio uploads go to `public/images/portfolio/uploads` (gitignored).
+- Consent and audit rows are append-only. Lead status changes go through `Lead::transitionTo()`.
+- Admin access: `role = owner` only (`User::canAccessPanel`); `role` is not mass-assignable.
 
-```sh
-php -v
-composer -V
-```
+## Filament gotcha
+Closures are injected **by parameter name**: use `$state`, `$record`, `$query`, `$get`, `$set`. A closure typed `fn (Builder $q)` receives an empty new Builder, not the table query.
 
-If either command is unavailable, detect the user's operating system and install the prerequisites with the appropriate command:
-
-macOS:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/mac/8.5)"
-```
-
-Windows PowerShell:
-
-```powershell
-Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.5'))
-```
-
-Linux:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/linux/8.5)"
-```
-
-After installation, ask the user to restart their terminal. If the agent needs the restarted shell to continue, ask the user to reopen their terminal and rerun their original prompt.
-
-## Agent Setup
-
-Install Laravel Boost from the application root before making application changes:
-
-```sh
-composer require laravel/boost --dev
-php artisan boost:install
-```
-
-Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
-</laravel-boost-guidelines>
+## Docs
+`README.md`, `docs/deployment.md`, `docs/decisions.md`, `CHANGELOG.md`.

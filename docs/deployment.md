@@ -21,8 +21,13 @@ Confirmed 2026-12-08: PHP 8.3.37, MariaDB 10.5, SSH on, cron every minute, web r
 9. `chmod -R 775 storage bootstrap/cache`
 10. hPanel → Cron Jobs, every minute:
     `cd ~/domains/gilbeycarpentry.com/gilbey-app && /usr/bin/php artisan schedule:run >> /dev/null 2>&1`
-11. `php artisan config:cache && php artisan route:cache && php artisan view:cache`
+11. `php artisan config:cache && php artisan route:cache && php artisan view:cache && php artisan filament:optimize`
+12a. `php artisan gilbey:create-owner your-email@example.com` (prompts for a password of 12+ characters). Sign in at `/admin` and scan the QR code with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password). Save the recovery codes somewhere safe.
 12. Mail: add SPF, DKIM and DMARC records for the sending domain before going live.
+
+## Photos uploaded in the admin
+
+They live in `gilbey-app/public/images/portfolio/uploads/`, which is not in git. `git pull` leaves them alone; include this folder in backups.
 
 ## Each release
 

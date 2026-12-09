@@ -11,6 +11,16 @@ class PortfolioAsset extends Model
 
     public const SIZES = [480, 960, 1600];
 
+    protected function casts(): array
+    {
+        return ['aligned' => 'boolean'];
+    }
+
+    protected static function booted(): void
+    {
+        static::deleted(fn (self $a) => app(\App\Services\PortfolioImageProcessor::class)->deleteFiles($a->base_path));
+    }
+
     public function project(): BelongsTo
     {
         return $this->belongsTo(PortfolioProject::class, 'portfolio_project_id');

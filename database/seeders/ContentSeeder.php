@@ -71,12 +71,15 @@ class ContentSeeder extends Seeder
 
     private function areas(): void
     {
+        // ZIPs are a starting list for the "outside service area" flag; the owner should verify them in the admin.
         $areas = [
-            ['McDonough', 'primary'], ['Ola', 'primary'], ['Stockbridge & Eagles Landing', 'primary'], ['Locust Grove', 'primary'],
-            ['Fayetteville', 'selective'], ['Peachtree City', 'selective'], ['Senoia', 'selective'], ['Tyrone', 'selective'],
+            ['McDonough', 'primary', ['30252', '30253']], ['Ola', 'primary', ['30252']],
+            ['Stockbridge & Eagles Landing', 'primary', ['30281']], ['Locust Grove', 'primary', ['30248']],
+            ['Fayetteville', 'selective', ['30214', '30215']], ['Peachtree City', 'selective', ['30269']],
+            ['Senoia', 'selective', ['30276']], ['Tyrone', 'selective', ['30290']],
         ];
-        foreach ($areas as $i => [$name, $tier]) {
-            ServiceArea::updateOrCreate(['name' => $name], ['tier' => $tier, 'sort' => $i, 'published' => true]);
+        foreach ($areas as $i => [$name, $tier, $zips]) {
+            ServiceArea::updateOrCreate(['name' => $name], ['tier' => $tier, 'zips' => $zips, 'sort' => $i, 'published' => true]);
         }
     }
 

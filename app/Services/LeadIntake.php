@@ -72,6 +72,7 @@ class LeadIntake
                     'contact_id' => $contact->id,
                     'service_id' => $data['service_id'] ?? null,
                     'zip' => $data['zip'],
+                    'outside_service_area' => \App\Models\ServiceArea::isOutside($data['zip']),
                     'city' => $data['city'] ?? null,
                     'description' => $data['description'],
                     'dimensions' => $data['dimensions'] ?? null,
@@ -97,6 +98,8 @@ class LeadIntake
                         'sha256' => hash('sha256', $clean['binary']), 'metadata_stripped' => true,
                     ]);
                 }
+
+                $lead->update(['score' => app(LeadScorer::class)->score($lead)['score']]);
 
                 AuditEvent::record('lead.created', $lead, [
                     'source' => 'web', 'photos' => count($photos), 'service_id' => $lead->service_id, 'zip' => $lead->zip,

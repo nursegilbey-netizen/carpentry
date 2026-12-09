@@ -19,6 +19,11 @@ class Lead extends Model
 
     protected $attributes = ['status' => LeadStatus::NEW];
 
+    protected function casts(): array
+    {
+        return ['first_replied_at' => 'datetime', 'outside_service_area' => 'boolean'];
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
@@ -39,9 +44,21 @@ class Lead extends Model
         return $this->hasMany(LeadEvent::class);
     }
 
+    public function notes(): HasMany
+    {
+        return $this->hasMany(LeadNote::class)->latest();
+    }
+
     public function attachments(): MorphMany
     {
         return $this->morphMany(Attachment::class, 'owner');
+    }
+
+    /** New and unanswered for more than two business days. */
+    public function isOverdue(): bool
+    {
+        return $this->status === LeadStatus::NEW && $this->first_replied_at === null
+            && $this->created_at->copy()->addWeekdays(2)->isPast();
     }
 
     /** Server-enforced status change with history. */

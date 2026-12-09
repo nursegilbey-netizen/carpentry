@@ -12,6 +12,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Unauthenticated admin requests (e.g. private photo links) go to the admin sign-in page.
+        $middleware->redirectGuestsTo(fn () => route('filament.admin.auth.login'));
         //
     })
     ->withExceptions(function (Exceptions $exceptions): void {

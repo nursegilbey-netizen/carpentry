@@ -1,0 +1,184 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Pages\BusinessSettings;
+use App\Filament\Resources\Leads\Pages\ListLeads;
+use App\Filament\Resources\Leads\Pages\ViewLead;
+use App\Filament\Resources\PortfolioProjects\Pages\EditPortfolioProject;
+use App\Filament\Resources\PortfolioProjects\RelationManagers\AssetsRelationManager;
+use App\Models\Attachment;
+use App\Models\Lead;
+use App\Models\PortfolioProject;
+use App\Models\User;
+use App\Services\LeadIntake;
+use Database\Seeders\ContentSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class AdminTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        $this->seed(ContentSeeder::class);
+        Mail::fake();
+        Storage::fake('local');
+    }
+
+    private function owner(): User
+    {
+        $u = User::factory()->create();
+        $u->forceFill(['role' => User::ROLE_OWNER])->save();
+        $u->saveAppAuthenticationSecret('JBSWY3DPEHPK3PXP');
+        $u->save();
+
+        return $u;
+    }
+
+    private function lead(array $over = [], array $photos = []): Lead
+    {
+        return app(LeadIntake::class)->handle(array_merge([
+            'name' => 'Dana', 'email' => 'dana@example.com', 'zip' => '30253', 'description' => 'Painted range hood surround over a 36 inch insert.',
+            'preferred_channel' => 'email', 'transactional_consent' => '1', 'budget_band' => '7k_15k', 'timing' => '1_3_months',
+        ], $over), $photos, '127.0.0.1')['lead'];
+    }
+
+    public function test_guests_are_sent_to_login(): void
+    {
+        $this->get('/admin')->assertRedirect('/admin/login');
+        $this->get('/admin/leads')->assertRedirect('/admin/login');
+    }
+
+    public function test_non_owner_accounts_are_denied(): void
+    {
+        $staff = User::factory()->create(); // default role: staff
+        $this->actingAs($staff)->get('/admin')->assertForbidden();
+    }
+
+    public function test_role_cannot_be_mass_assigned(): void
+    {
+        $u = User::create(['name' => 'X', 'email' => 'x@example.com', 'password' => 'secret-password', 'role' => 'owner']);
+        $this->assertNotSame('owner', $u->fresh()->role);
+    }
+
+    public function test_owner_without_2fa_must_set_it_up_first(): void
+    {
+        $u = User::factory()->create();
+        $u->forceFill(['role' => User::ROLE_OWNER])->save();
+        $this->actingAs($u)->get('/admin/leads')->assertRedirect();
+    }
+
+    public function test_owner_with_2fa_can_open_every_screen(): void
+    {
+        $lead = $this->lead();
+        $this->actingAs($this->owner());
+        foreach (['/admin', '/admin/leads', "/admin/leads/{$lead->id}", '/admin/portfolio-projects', '/admin/portfolio-projects/1/edit',
+            '/admin/services', '/admin/services/1/edit', '/admin/faqs', '/admin/service-areas', '/admin/business-settings'] as $uri) {
+            $this->get($uri)->assertOk();
+        }
+    }
+
+    public function test_lead_photos_are_owner_only(): void
+    {
+        $lead = $this->lead([], [UploadedFile::fake()->image('room.jpg', 800, 600)]);
+        $att = Attachment::firstOrFail();
+
+        $this->get(route('admin.attachments.show', $att))->assertRedirect();
+        $this->actingAs(User::factory()->create())->get(route('admin.attachments.show', $att))->assertForbidden();
+        $this->actingAs($this->owner())->get(route('admin.attachments.show', $att))->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private');
+    }
+
+    public function test_status_change_requires_reason_for_decline_and_is_recorded(): void
+    {
+        $lead = $this->lead();
+        $this->actingAs($this->owner());
+
+        Livewire::test(ViewLead::class, ['record' => $lead->getRouteKey()])
+            ->callAction('changeStatus', ['to' => 'declined', 'reason' => ''])
+            ->assertHasFormErrors(['reason' => 'required']);
+
+        Livewire::test(ViewLead::class, ['record' => $lead->getRouteKey()])
+            ->callAction('changeStatus', ['to' => 'declined', 'reason' => 'Outside scope: plumbing'])
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('declined', $lead->fresh()->status);
+        $this->assertDatabaseHas('audit_events', ['action' => 'lead.status_changed', 'entity_id' => $lead->id]);
+    }
+
+    public function test_list_tabs_and_outside_area_flag(): void
+    {
+        $inside = $this->lead();
+        $outside = $this->lead(['email' => 'far@example.com', 'zip' => '30080', 'description' => 'Smyrna cabinet extension project please.']);
+        $this->assertFalse($inside->outside_service_area);
+        $this->assertTrue($outside->outside_service_area);
+        $this->assertGreaterThan($outside->score, $inside->score);
+
+        $this->actingAs($this->owner());
+        Livewire::test(ListLeads::class)->assertCanSeeTableRecords([$inside, $outside]);
+    }
+
+    public function test_photo_upload_is_resized_stripped_and_original_removed(): void
+    {
+        $this->actingAs($this->owner());
+        $project = PortfolioProject::firstOrFail();
+        $before = $project->assets()->count();
+
+        Livewire::test(AssetsRelationManager::class, ['ownerRecord' => $project, 'pageClass' => EditPortfolioProject::class])
+            ->callTableAction('create', data: [
+                'upload' => UploadedFile::fake()->image('new-hood.jpg', 2400, 1800),
+                'alt_text' => 'New hood photo',
+                'role' => 'detail',
+            ])
+            ->assertHasNoTableActionErrors();
+
+        $asset = $project->assets()->reorder()->latest('id')->first();
+        $this->assertSame($before + 1, $project->assets()->count());
+        $this->assertStringStartsWith('images/portfolio/uploads/', $asset->base_path);
+        foreach ([480, 960, 1600] as $s) {
+            $this->assertFileExists(public_path("{$asset->base_path}-{$s}.webp"));
+        }
+        $this->assertSame(960, $asset->width);
+        $this->assertSame([], Storage::disk('local')->allFiles('portfolio-incoming'), 'Original upload should be deleted');
+
+        $asset->delete();
+        $this->assertFileDoesNotExist(public_path("{$asset->base_path}-960.webp"));
+    }
+
+    public function test_customer_project_cannot_be_published_without_consent(): void
+    {
+        $this->expectException(ValidationException::class);
+        PortfolioProject::firstOrFail()->update(['is_personal_project' => false, 'consent_on_file' => false, 'published' => true]);
+    }
+
+    public function test_business_settings_override_public_site(): void
+    {
+        $this->actingAs($this->owner());
+        Livewire::test(BusinessSettings::class)
+            ->fillForm(['phone' => '(678) 555-0199', 'email' => 'hello@gilbeycarpentry.com'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        // Simulate the next request booting with the saved overrides.
+        $this->refreshApplication();
+        $this->withoutVite();
+        $this->get('/contact')->assertSee('(678) 555-0199')->assertSee('hello@gilbeycarpentry.com');
+    }
+
+    protected function tearDown(): void
+    {
+        File::cleanDirectory(public_path('images/portfolio/uploads'));
+        File::put(public_path('images/portfolio/uploads/.gitkeep'), '');
+        parent::tearDown();
+    }
+}
