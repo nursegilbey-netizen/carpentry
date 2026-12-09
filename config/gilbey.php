@@ -20,6 +20,7 @@ return [
     'hours_note' => 'Consultations by appointment, evenings and Saturdays.',
     'response_note' => 'Every inquiry is read personally. Expect a reply within two business days.',
     'insurance_statement' => env('GILBEY_INSURANCE_STATEMENT'), // owner-verified wording only
+    'staging_basic_auth' => env('STAGING_BASIC_AUTH'), // "user:password"; ignored in production
     'privacy_wording_version' => '2026-12-v1',
     'upload' => [
         'max_files' => 8,

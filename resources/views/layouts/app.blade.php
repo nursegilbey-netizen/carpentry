@@ -13,6 +13,7 @@
     <meta property="og:url" content="{{ $canonical ?? url()->current() }}">
     @isset($ogImage)<meta property="og:image" content="{{ $ogImage }}">@endisset
     <meta name="theme-color" content="#26332c">
+    @unless (app()->isProduction())<meta name="robots" content="noindex, nofollow">@endunless
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @include('partials.schema')

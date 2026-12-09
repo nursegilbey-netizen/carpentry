@@ -64,4 +64,9 @@ class PublicPagesTest extends TestCase
         $this->assertStringContainsString('"addressLocality":"McDonough"', $html);
         $this->assertStringNotContainsString('streetAddress', $html);
     }
+
+    public function test_non_production_pages_are_marked_noindex(): void
+    {
+        $this->get('/')->assertHeader('X-Robots-Tag', 'noindex, nofollow')->assertSee('noindex, nofollow', false);
+    }
 }

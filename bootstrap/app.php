@@ -13,6 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Unauthenticated admin requests (e.g. private photo links) go to the admin sign-in page.
+        $middleware->prepend(\App\Http\Middleware\StagingGate::class);
         $middleware->redirectGuestsTo(fn () => route('filament.admin.auth.login'));
         //
     })
