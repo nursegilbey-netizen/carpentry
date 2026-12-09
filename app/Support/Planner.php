@@ -7,10 +7,76 @@ use App\Models\Service;
 /** Reads the guided questions in config/planner.php and turns stored answers back into labels. */
 final class Planner
 {
-    /** @return array{measure: string, questions: array<int, array>} */
+    public const MAX_MEASURE_ITEMS = 6;
+
+    private const FIELD_DEFAULTS = [
+        'room' => ['length' => 'Length', 'width' => 'Width', 'height' => 'Ceiling height'],
+        'piece' => ['width' => 'Width', 'height' => 'Height', 'depth' => 'Depth'],
+    ];
+
+    /** @return array{measure: array, questions: array<int, array>} */
     public static function forService(?string $slug): array
     {
-        return config("planner.{$slug}") ?? ['measure' => 'wall', 'questions' => []];
+        return config("planner.{$slug}") ?? ['measure' => ['mode' => 'piece', 'item' => 'Area'], 'questions' => []];
+    }
+
+    /**
+     * What to measure for a service, with field labels resolved.
+     *
+     * @return array{mode: string, item: string, multiple: bool, max: int, add_label: ?string, fields: array<string, string>}
+     */
+    public static function measureFor(?string $slug): array
+    {
+        $m = self::forService($slug)['measure'];
+        $fields = [];
+        foreach (self::FIELD_DEFAULTS[$m['mode']] ?? [] as $key => $label) {
+            $override = $m['fields'][$key] ?? null;
+            if ($override !== false) {
+                $fields[$key] = $override ?? $label;
+            }
+        }
+
+        $multiple = (bool) ($m['multiple'] ?? false);
+
+        return ['mode' => $m['mode'], 'item' => $m['item'] ?? 'Area', 'multiple' => $multiple,
+            'max' => $multiple ? min(self::MAX_MEASURE_ITEMS, (int) ($m['max'] ?? self::MAX_MEASURE_ITEMS)) : 1,
+            'add_label' => $m['add_label'] ?? null, 'fields' => $fields];
+    }
+
+    /**
+     * Turns posted m[i][field][ft|in] into stored measurements.
+     *
+     * @return array{unsure: true}|array{items: array<int, array>}|null
+     */
+    public static function parseMeasurements(?string $slug, array $posted, bool $unsure): ?array
+    {
+        if ($unsure) {
+            return ['unsure' => true];
+        }
+        $cfg = self::measureFor($slug);
+        if ($cfg['mode'] === 'none') {
+            return null;
+        }
+        $items = [];
+        foreach (array_slice(array_values($posted), 0, $cfg['max']) as $i => $row) {
+            $item = [];
+            foreach (array_keys($cfg['fields']) as $f) {
+                $ft = $row[$f]['ft'] ?? null;
+                $in = $row[$f]['in'] ?? null;
+                if (($ft === null || $ft === '') && ($in === null || $in === '')) {
+                    continue;
+                }
+                $total = round(((float) $ft) * 12 + (float) $in, 1);
+                if ($total > 0) {
+                    $item["{$f}_in"] = $total;
+                }
+            }
+            if ($item) {
+                $items[] = ['label' => $cfg['multiple'] ? "{$cfg['item']} ".($i + 1) : $cfg['item'], 'mode' => $cfg['mode']] + $item;
+            }
+        }
+
+        return $items ? ['items' => $items] : null;
     }
 
     /**
@@ -90,15 +156,24 @@ final class Planner
         if (! empty($m['unsure'])) {
             return 'Customer is not sure yet';
         }
-        $parts = [];
-        foreach (['width_in' => 'wide', 'height_in' => 'high', 'depth_in' => 'deep'] as $k => $word) {
-            if (! empty($m[$k])) {
-                $in = (float) $m[$k];
-                $parts[] = self::feetInches($in)." {$word}";
+        $items = $m['items'] ?? [$m]; // older inquiries stored a single flat item
+        $lines = [];
+        foreach ($items as $item) {
+            $words = ($item['mode'] ?? 'piece') === 'room'
+                ? ['length_in' => 'long', 'width_in' => 'wide', 'height_in' => 'ceiling']
+                : ['width_in' => 'wide', 'height_in' => 'high', 'depth_in' => 'deep'];
+            $parts = [];
+            foreach ($words as $k => $word) {
+                if (! empty($item[$k])) {
+                    $parts[] = self::feetInches((float) $item[$k])." {$word}";
+                }
+            }
+            if ($parts) {
+                $lines[] = (isset($item['label']) && count($items) > 1 ? $item['label'].': ' : (isset($item['label']) ? $item['label'].': ' : '')).implode(' × ', $parts);
             }
         }
 
-        return $parts ? implode(' × ', $parts) : null;
+        return $lines ? implode('; ', $lines) : null;
     }
 
     private static function feetInches(float $inches): string

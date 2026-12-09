@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased] - M1
+### Changed (planner measurements)
+- Measuring step now follows the project: rooms ask length × width × ceiling height; builds ask width × height × depth with project-specific wording (e.g. "Countertop to ceiling"). Builds with several parts (built-ins, fireplace sides, office walls, trim rooms) get "Add another"; fireplace capped at two sides. Stored as `measurements.items[]`.
+- Admin > Portfolio > Planner sample photos: tick and drag-order the photos shown in the planner's "Any of these feel right?" step (automatic set when none ticked). 4 new tests (59 total).
+
 ### Added (planner upgrade)
 - Visual project picker: photo cards per service (card photo chosen in admin > Services).
 - Guided, illustrated options per service from `config/planner.php`, validated server-side; stored as `leads.answers`.

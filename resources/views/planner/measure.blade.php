@@ -1,23 +1,27 @@
-{{-- Measuring diagrams. $type: wall | hood | cabinets | stairs --}}
+{{-- Measuring diagram. $mode: room | piece; $fields: [key => label]. Letters match the inputs. --}}
 @php($s = 'fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"')
-@php($a = 'fill="none" stroke="#795b42" stroke-width="1.5" marker-start="url(#m-'.$type.')" marker-end="url(#m-'.$type.')"')
-<svg viewBox="0 0 320 200" class="w-full max-w-md text-charcoal/70" role="img" aria-labelledby="mt-{{ $type }}">
-    <title id="mt-{{ $type }}">How to measure: {{ ['wall' => 'width of the wall and floor-to-ceiling height', 'hood' => 'width of the space above the range and floor-to-ceiling height', 'cabinets' => 'total width of the cabinet run and floor-to-ceiling height', 'stairs' => 'width of the stair and height of the wall area'][$type] ?? 'width and height' }}</title>
-    <defs><marker id="m-{{ $type }}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#795b42"/></marker></defs>
-    <path {!! $s !!} d="M20 20h250M20 180h250"/>
-    @switch($type)
-        @case('hood')
-            <path {!! $s !!} d="M40 110h70v70H40zM190 110h70v70h-70zM110 120h80v60h-80zM125 20h50v40l12 30H113l12-30zM113 90h74v6h-74z"/>
-            <path {!! $a !!} d="M110 104h80"/><text x="150" y="117" text-anchor="middle" font-size="12" fill="#795b42">A</text>@break
-        @case('cabinets')
-            <path {!! $s !!} d="M30 40h230v50H30zM30 110h230v70H30zM87 40v50M145 40v50M202 40v50M87 110v70M145 110v70M202 110v70"/>
-            <path {!! $a !!} d="M30 100h230"/><text x="145" y="96" text-anchor="middle" font-size="12" fill="#795b42">A</text>@break
-        @case('stairs')
-            <path {!! $s !!} d="M40 180h40v-30h40v-30h40v-30h40v-30h40"/>
-            <path {!! $a !!} d="M60 194h200"/><text x="160" y="190" text-anchor="middle" font-size="12" fill="#795b42">A</text>@break
-        @default
-            <path {!! $s !!} d="M60 60h80v60H60zM170 60h80v120h-80z"/>
-            <path {!! $a !!} d="M30 194h240"/><text x="150" y="190" text-anchor="middle" font-size="12" fill="#795b42">A</text>
-    @endswitch
-    <path {!! $a !!} d="M290 20v160"/><text x="302" y="104" font-size="12" fill="#795b42">B</text>
+@php($id = 'm-'.$mode.'-'.($slug ?: 'other'))
+@php($a = 'fill="none" stroke="#795b42" stroke-width="1.6" marker-start="url(#'.$id.')" marker-end="url(#'.$id.')"')
+@php($letters = array_combine(array_keys($fields), array_slice(['A', 'B', 'C'], 0, count($fields))))
+<svg viewBox="0 0 320 190" class="w-full max-w-sm text-charcoal/60" role="img" aria-labelledby="{{ $id }}-t">
+    <title id="{{ $id }}-t">What to measure: {{ collect($fields)->map(fn ($l, $k) => $letters[$k].' '.$l)->implode(', ') }}</title>
+    <defs><marker id="{{ $id }}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#795b42"/></marker></defs>
+    @if ($mode === 'room')
+        {{-- simple room box in perspective: floor, back wall, side wall --}}
+        <path {!! $s !!} d="M70 40h180v100H70zM70 140l-40 30h260l-40-30M70 40l-40-25M250 40l40-25M30 15v155M290 15v155"/>
+        @isset($letters['length'])<path {!! $a !!} d="M40 180h240"/><text x="160" y="176" text-anchor="middle" font-size="13" font-weight="600" fill="#795b42">{{ $letters['length'] }}</text>@endisset
+        @isset($letters['width'])<path {!! $a !!} d="M18 162l44-33"/><text x="26" y="138" text-anchor="middle" font-size="13" font-weight="600" fill="#795b42">{{ $letters['width'] }}</text>@endisset
+        @isset($letters['height'])<path {!! $a !!} d="M240 44v92"/><text x="228" y="94" text-anchor="middle" font-size="13" font-weight="600" fill="#795b42">{{ $letters['height'] }}</text>@endisset
+    @else
+        {{-- front view of the space/piece, plus a small side view for depth --}}
+        <path {!! $s !!} d="M20 20h200M20 170h200"/>
+        <path {!! $s !!} stroke-dasharray="5 4" d="M50 30h140v130H50z"/>
+        @isset($letters['width'])<path {!! $a !!} d="M50 180h140"/><text x="120" y="176" text-anchor="middle" font-size="13" font-weight="600" fill="#795b42">{{ $letters['width'] }}</text>@endisset
+        @isset($letters['height'])<path {!! $a !!} d="M36 30v130"/><text x="26" y="99" text-anchor="middle" font-size="13" font-weight="600" fill="#795b42">{{ $letters['height'] }}</text>@endisset
+        @isset($letters['depth'])
+            <text x="270" y="22" text-anchor="middle" font-size="10" fill="currentColor">side view</text>
+            <path {!! $s !!} d="M300 30v130M300 30h-50v130h50"/>
+            <path {!! $a !!} d="M250 172h50"/><text x="275" y="168" text-anchor="middle" font-size="13" font-weight="600" fill="#795b42">{{ $letters['depth'] }}</text>
+        @endisset
+    @endif
 </svg>

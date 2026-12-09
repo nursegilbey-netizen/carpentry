@@ -16,10 +16,12 @@ class LeadController extends Controller
     public function create(Request $request): View
     {
         $services = Service::published()->get(['id', 'slug', 'title', 'summary', 'card_image']);
-        $inspiration = PortfolioAsset::query()
-            ->whereIn('role', ['cover', 'after', 'detail'])
-            ->whereHas('project', fn ($q) => $q->public())
-            ->with('project:id,category')->orderBy('portfolio_project_id')->orderBy('sort')->take(16)->get();
+        // Owner-picked samples (admin > Planner sample photos); automatic selection if none are ticked.
+        $public = PortfolioAsset::query()->whereIn('role', ['cover', 'after', 'detail'])->whereHas('project', fn ($q) => $q->public());
+        $inspiration = (clone $public)->where('show_in_planner', true)->orderBy('planner_sort')->take(16)->get();
+        if ($inspiration->isEmpty()) {
+            $inspiration = $public->orderBy('portfolio_project_id')->orderBy('sort')->take(16)->get();
+        }
 
         return view('pages.start-project', [
             'services' => $services,
@@ -30,7 +32,7 @@ class LeadController extends Controller
 
     public function store(StoreLeadRequest $request, LeadIntake $intake): RedirectResponse
     {
-        $data = $request->safe()->except(['photos', 'website', 'answers', 'measure_unsure', 'width_ft', 'width_in', 'height_ft', 'height_in', 'liked_asset_ids', 'photo_notes', 'photo_marked']);
+        $data = $request->safe()->except(['photos', 'website', 'answers', 'measure_unsure', 'm', 'liked_asset_ids', 'photo_notes', 'photo_marked']);
         $slug = Service::find($data['service_id'] ?? null)?->slug;
         $data['answers'] = Planner::clean($slug, (array) $request->input('answers', []));
         $data['measurements'] = $request->measurements();

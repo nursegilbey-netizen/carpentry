@@ -13,7 +13,7 @@ class PortfolioAsset extends Model
 
     protected function casts(): array
     {
-        return ['aligned' => 'boolean'];
+        return ['aligned' => 'boolean', 'show_in_planner' => 'boolean'];
     }
 
     protected static function booted(): void

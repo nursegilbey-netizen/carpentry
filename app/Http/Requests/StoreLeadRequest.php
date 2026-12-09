@@ -46,10 +46,10 @@ class StoreLeadRequest extends FormRequest
             'answers' => ['nullable', 'array'],
             'answers.*' => ['nullable'],
             'measure_unsure' => ['nullable', 'boolean'],
-            'width_ft' => ['nullable', 'numeric', 'min:0', 'max:60'],
-            'width_in' => ['nullable', 'numeric', 'min:0', 'max:11.99'],
-            'height_ft' => ['nullable', 'numeric', 'min:0', 'max:20'],
-            'height_in' => ['nullable', 'numeric', 'min:0', 'max:11.99'],
+            'm' => ['nullable', 'array'],                       // m[service-slug|other][item][field][ft|in]
+            'm.*' => ['array', 'max:'.Planner::MAX_MEASURE_ITEMS],
+            'm.*.*.*.ft' => ['nullable', 'numeric', 'min:0', 'max:200'],
+            'm.*.*.*.in' => ['nullable', 'numeric', 'min:0', 'max:11.99'],
             'liked_asset_ids' => ['nullable', 'array', 'max:24'],
             'liked_asset_ids.*' => ['integer', Rule::exists('portfolio_assets', 'id')],
             'photo_notes' => ['nullable', 'array', 'max:'.$u['max_files']],
@@ -89,16 +89,9 @@ class StoreLeadRequest extends FormRequest
     /** Measurements in inches, or null when nothing was given. */
     public function measurements(): ?array
     {
-        if ($this->boolean('measure_unsure')) {
-            return ['unsure' => true];
-        }
-        $total = fn ($ft, $in) => ($ft === null && $in === null) ? null : round(((float) $ft) * 12 + (float) $in, 1);
-        $m = array_filter([
-            'width_in' => $total($this->input('width_ft'), $this->input('width_in')),
-            'height_in' => $total($this->input('height_ft'), $this->input('height_in')),
-        ], fn ($v) => $v !== null && $v > 0);
+        $slug = Service::find($this->input('service_id'))?->slug;
 
-        return $m ?: null;
+        return Planner::parseMeasurements($slug, (array) $this->input('m.'.($slug ?? 'other'), []), $this->boolean('measure_unsure'));
     }
 
     public function messages(): array
@@ -107,6 +100,8 @@ class StoreLeadRequest extends FormRequest
             'zip.regex' => 'Please enter a 5-digit ZIP code.',
             'description.min' => 'A sentence or two helps a lot. Please add a little more detail.',
             'phone.regex' => 'Please enter a 10-digit US phone number.',
+            'm.*.*.*.ft.max' => 'That measurement looks too large. Please check it.',
+            'm.*.*.*.in.max' => 'Inches should be under 12.',
             'photos.max' => 'Please attach :max photos or fewer.',
             'photos.*.mimes' => 'Photos must be JPG, PNG or WebP.',
             'photos.*.max' => 'Each photo must be under 10 MB.',

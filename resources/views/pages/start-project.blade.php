@@ -86,27 +86,28 @@
         {{-- 3. Size and location --}}
         <fieldset data-step data-title="Size and location" class="mt-12 space-y-6">
             <legend tabindex="-1" class="mb-2 font-serif text-2xl text-forest">Size and location</legend>
+            @php($measureSlugs = $services->pluck('slug')->push(''))
             <div class="rounded-sm border border-forest/15 bg-white p-4" data-measure-block>
                 <p class="field-label">Rough measurements</p>
-                <p class="field-help !mt-0 mb-3">A tape measure is plenty. Round to the nearest inch, or skip this.</p>
-                @foreach (['wall', 'hood', 'cabinets', 'stairs'] as $type)
-                    <div data-measure="{{ $type }}" @if($type !== 'wall') hidden @endif>
-                        @include('planner.measure', ['type' => $type])
+                <p class="field-help !mt-0 mb-3">A tape measure is plenty. Skip any you don't know.</p>
+                @foreach ($measureSlugs as $slug)
+                    @php($cfg = \App\Support\Planner::measureFor($slug ?: null))
+                    <div data-measure-for="{{ $slug }}" @if($slug !== (string) ($services->firstWhere('id', old('service_id', $preselect))?->slug ?? '')) hidden @endif>
+                        <p class="mb-2 text-sm text-charcoal/70">{{ $cfg['mode'] === 'room' ? 'Measure the room along the floor, and the ceiling height.' : 'Measure the space where it will go.' }}</p>
+                        @include('planner.measure', ['mode' => $cfg['mode'], 'fields' => $cfg['fields'], 'slug' => $slug])
+                        <div class="mt-3 space-y-3" data-measure-items data-max="{{ $cfg['max'] }}">
+                            @foreach ((old('service_id') && $slug === ($services->firstWhere('id', old('service_id'))?->slug) ? array_values((array) old('m.'.$slug, [[]])) : [[]]) as $i => $oldItem)
+                                @include('planner.measure-item', ['cfg' => $cfg, 'i' => $i, 'old' => $oldItem, 'key' => $slug ?: 'other'])
+                            @endforeach
+                        </div>
+                        @if ($cfg['multiple'])
+                            <template data-measure-template>@include('planner.measure-item', ['cfg' => $cfg, 'i' => '__I__', 'old' => [], 'key' => $slug ?: 'other'])</template>
+                            <button type="button" class="btn-outline mt-3 !px-3 !py-2 !text-sm" data-add-item hidden>+ {{ $cfg['add_label'] ?? 'Add another' }}</button>
+                        @endif
                     </div>
                 @endforeach
-                <div class="mt-3 grid gap-4 sm:grid-cols-2" data-measure-inputs>
-                    @foreach (['width' => ['A', 'Width', 60], 'height' => ['B', 'Height (floor to ceiling)', 20]] as $k => [$letter, $label, $maxFt])
-                        <div>
-                            <p class="field-label" id="{{ $k }}-label"><span class="mr-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-walnut text-xs text-white">{{ $letter }}</span>{{ $label }}</p>
-                            <div class="flex items-center gap-2" role="group" aria-labelledby="{{ $k }}-label">
-                                <input name="{{ $k }}_ft" type="number" inputmode="decimal" min="0" max="{{ $maxFt }}" step="1" value="{{ old($k.'_ft') }}" class="field !w-20" aria-label="{{ $label }} feet"><span>ft</span>
-                                <input name="{{ $k }}_in" type="number" inputmode="decimal" min="0" max="11.99" step="0.5" value="{{ old($k.'_in') }}" class="field !w-20" aria-label="{{ $label }} inches"><span>in</span>
-                            </div>
-                            @include('partials.err', ['f' => $k.'_ft'])
-                        </div>
-                    @endforeach
-                </div>
-                <label class="mt-4 flex items-center gap-3 text-[15px]"><input type="checkbox" name="measure_unsure" value="1" data-measure-unsure @checked(old('measure_unsure'))> I'm not sure yet. Measurements will be taken at the consultation.</label>
+                @foreach (['ft', 'in'] as $u)@foreach ($errors->get("m.*.*.*.{$u}") as $msgs)<p class="field-error">{{ $msgs[0] }}</p>@break @endforeach @endforeach
+                <label class="mt-4 flex items-center gap-3 text-[15px]"><input type="checkbox" name="measure_unsure" value="1" data-measure-unsure @checked(old('measure_unsure'))> I'm not sure yet. Measurements can be taken at the consultation.</label>
             </div>
             <div class="grid gap-6 sm:grid-cols-2">
                 <div>
@@ -227,7 +228,6 @@
     </form>
 </div>
 
-<script type="application/json" id="planner-measure-map">{!! json_encode(collect(config('planner'))->map(fn ($c) => $c['measure'])->all(), JSON_HEX_TAG) !!}</script>
 {{-- Photo markup editor (enhancement only) --}}
 <dialog data-markup class="m-auto w-[min(96vw,900px)] rounded-sm p-0 backdrop:bg-charcoal/70">
     <div class="flex items-center justify-between gap-3 border-b border-forest/15 px-4 py-3">

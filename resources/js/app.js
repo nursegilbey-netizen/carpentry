@@ -18,7 +18,6 @@ if (planner) {
     const next = planner.querySelector('[data-next]');
     const submit = planner.querySelector('[data-submit]');
     const DRAFT_KEY = 'gc-planner-draft-v2';
-    const MEASURE_BY_SERVICE = JSON.parse(document.getElementById('planner-measure-map')?.textContent || '{}');
     let current = 0;
 
     const firstError = steps.findIndex((s) => s.querySelector('.field-error'));
@@ -43,12 +42,15 @@ if (planner) {
     next.addEventListener('click', () => { if (stepValid(current)) go(current + 1); });
     back.addEventListener('click', () => go(current - 1));
 
-    // Service choice drives which option group and measuring diagram are shown.
+    // Service choice drives which option group and measuring block are shown.
     const groups = [...planner.querySelectorAll('[data-options-for]')];
-    const diagrams = [...planner.querySelectorAll('[data-measure]')];
-    const measureInputs = planner.querySelector('[data-measure-inputs]');
+    const measureBlocks = [...planner.querySelectorAll('[data-measure-for]')];
     const unsure = planner.querySelector('[data-measure-unsure]');
     const selectedSlug = () => planner.querySelector('input[name=service_id]:checked')?.dataset.slug || '';
+    const syncMeasureInputs = () => measureBlocks.forEach((b) => {
+        const off = b.hidden || unsure.checked;
+        b.querySelectorAll('[data-measure-items] input').forEach((el) => { el.disabled = off; });
+    });
     const syncService = () => {
         const slug = selectedSlug();
         groups.forEach((g) => {
@@ -56,19 +58,46 @@ if (planner) {
             g.hidden = !on;
             g.querySelectorAll('input').forEach((el) => { el.disabled = !on; });
         });
-        const measure = MEASURE_BY_SERVICE[slug] || 'wall';
-        diagrams.forEach((d) => { d.hidden = d.dataset.measure !== measure; });
-        planner.querySelector('[data-measure-block]').hidden = measure === 'none';
+        measureBlocks.forEach((b) => { b.hidden = b.dataset.measureFor !== slug; });
+        syncMeasureInputs();
     };
-    const syncUnsure = () => measureInputs.querySelectorAll('input').forEach((el) => { el.disabled = unsure.checked; });
+
+    // "Add another" for builds with several parts (fireplace sides, built-ins, rooms...).
+    measureBlocks.forEach((block) => {
+        const items = block.querySelector('[data-measure-items]');
+        const tplEl = block.querySelector('[data-measure-template]');
+        const add = block.querySelector('[data-add-item]');
+        if (!tplEl || !add) return;
+        const max = Number(items.dataset.max || 6);
+        const renumber = () => {
+            [...items.children].forEach((item, n) => {
+                item.querySelectorAll('[data-name]').forEach((el) => { el.name = el.dataset.name.replace(/\]\[(\d+|__I__)\]\[/, `][${n}][`); });
+                const num = item.querySelector('[data-item-number]'); if (num) num.textContent = n + 1;
+                const rm = item.querySelector('[data-remove-item]'); if (rm) rm.hidden = items.children.length === 1;
+            });
+            add.hidden = items.children.length >= max;
+        };
+        add.addEventListener('click', () => {
+            const node = tplEl.content.firstElementChild.cloneNode(true);
+            items.appendChild(node);
+            renumber(); syncMeasureInputs();
+            node.querySelector('input')?.focus();
+        });
+        items.addEventListener('click', (e) => {
+            const rm = e.target.closest('[data-remove-item]');
+            if (rm) { rm.closest('[data-measure-item]').remove(); renumber(); }
+        });
+        renumber();
+    });
+
     planner.querySelectorAll('input[name=service_id]').forEach((r) => r.addEventListener('change', () => {
         syncService();
         if (current === 0) setTimeout(() => go(1), 180); // picking a card moves you along
     }));
-    unsure.addEventListener('change', syncUnsure);
+    unsure.addEventListener('change', syncMeasureInputs);
 
     // Text-only draft in this browser (never photos or contact details beyond the name).
-    const DRAFT_FIELDS = ['zip', 'city', 'description', 'desired_finish', 'existing_conditions', 'name', 'preferred_channel', 'width_ft', 'width_in', 'height_ft', 'height_in'];
+    const DRAFT_FIELDS = ['zip', 'city', 'description', 'desired_finish', 'existing_conditions', 'name', 'preferred_channel'];
     if (!planner.dataset.hasOld) {
         try {
             const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}');
@@ -207,6 +236,5 @@ if (planner) {
 
     planner.classList.add('is-enhanced');
     syncService();
-    syncUnsure();
     show(current);
 }
