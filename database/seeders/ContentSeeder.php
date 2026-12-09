@@ -61,8 +61,16 @@ class ContentSeeder extends Seeder
                 ['Upholstery']],
         ];
 
+        $cards = [
+            'cabinet-transformations' => 'images/portfolio/kitchen-after', 'range-hood-surrounds' => 'images/portfolio/hood-detail',
+            'built-ins' => 'images/portfolio/reeded-glass-door', 'coffee-bars' => 'images/portfolio/butcher-block',
+            'architectural-trim' => 'images/portfolio/stairs-after', 'custom-furniture' => 'images/portfolio/console-table-front',
+        ];
         foreach ($rows as $i => [$slug, $title, $summary, $cents, $featured, $body, $inc, $exc]) {
+            // Fill a card image for existing rows only if the owner has not chosen one.
+            Service::where('slug', $slug)->whereNull('card_image')->update(['card_image' => $cards[$slug] ?? null]);
             Service::firstOrCreate(['slug' => $slug], [
+                'card_image' => $cards[$slug] ?? null,
                 'title' => $title, 'summary' => $summary, 'body' => $body,
                 'inclusions' => $inc, 'exclusions' => $exc,
                 'starting_price_cents' => $cents, 'price_published' => false,

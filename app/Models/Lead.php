@@ -21,7 +21,7 @@ class Lead extends Model
 
     protected function casts(): array
     {
-        return ['first_replied_at' => 'datetime', 'outside_service_area' => 'boolean'];
+        return ['first_replied_at' => 'datetime', 'outside_service_area' => 'boolean', 'answers' => 'array', 'measurements' => 'array', 'liked_asset_ids' => 'array'];
     }
 
     public function customer(): BelongsTo

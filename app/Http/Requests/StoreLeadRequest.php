@@ -3,7 +3,11 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use App\Models\PortfolioAsset;
+use App\Models\Service;
+use App\Support\Planner;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreLeadRequest extends FormRequest
 {
@@ -39,6 +43,19 @@ class StoreLeadRequest extends FormRequest
             'existing_conditions' => ['nullable', 'string', 'max:500'],
             'budget_band' => ['nullable', Rule::in(array_keys(self::BUDGETS))],
             'timing' => ['nullable', Rule::in(array_keys(self::TIMINGS))],
+            'answers' => ['nullable', 'array'],
+            'answers.*' => ['nullable'],
+            'measure_unsure' => ['nullable', 'boolean'],
+            'width_ft' => ['nullable', 'numeric', 'min:0', 'max:60'],
+            'width_in' => ['nullable', 'numeric', 'min:0', 'max:11.99'],
+            'height_ft' => ['nullable', 'numeric', 'min:0', 'max:20'],
+            'height_in' => ['nullable', 'numeric', 'min:0', 'max:11.99'],
+            'liked_asset_ids' => ['nullable', 'array', 'max:24'],
+            'liked_asset_ids.*' => ['integer', Rule::exists('portfolio_assets', 'id')],
+            'photo_notes' => ['nullable', 'array', 'max:'.$u['max_files']],
+            'photo_notes.*' => ['nullable', 'string', 'max:500'],
+            'photo_marked' => ['nullable', 'array'],
+            'photo_marked.*' => ['nullable', 'boolean'],
             'photos' => ['nullable', 'array', 'max:'.$u['max_files']],
             'photos.*' => ['file', 'image', 'mimes:'.implode(',', $u['mimes']), 'max:'.$u['max_kb'], 'dimensions:max_width=12000,max_height=12000'],
             'name' => ['required', 'string', 'max:120'],
@@ -49,6 +66,39 @@ class StoreLeadRequest extends FormRequest
             'marketing_consent' => ['nullable', 'boolean'],
             'website' => ['prohibited'], // honeypot
         ];
+    }
+
+    public function after(): array
+    {
+        return [function (Validator $v) {
+            $slug = Service::find($this->input('service_id'))?->slug;
+            foreach (Planner::invalidKeys($slug, (array) $this->input('answers', [])) as $key) {
+                $v->errors()->add("answers.{$key}", 'Please choose one of the listed options.');
+            }
+            // Liked photos must belong to a public portfolio project.
+            $ids = array_filter((array) $this->input('liked_asset_ids', []), 'is_numeric');
+            if ($ids) {
+                $public = PortfolioAsset::whereIn('id', $ids)->whereHas('project', fn ($q) => $q->public())->count();
+                if ($public !== count(array_unique($ids))) {
+                    $v->errors()->add('liked_asset_ids', 'One of the chosen photos is not available.');
+                }
+            }
+        }];
+    }
+
+    /** Measurements in inches, or null when nothing was given. */
+    public function measurements(): ?array
+    {
+        if ($this->boolean('measure_unsure')) {
+            return ['unsure' => true];
+        }
+        $total = fn ($ft, $in) => ($ft === null && $in === null) ? null : round(((float) $ft) * 12 + (float) $in, 1);
+        $m = array_filter([
+            'width_in' => $total($this->input('width_ft'), $this->input('width_in')),
+            'height_in' => $total($this->input('height_ft'), $this->input('height_in')),
+        ], fn ($v) => $v !== null && $v > 0);
+
+        return $m ?: null;
     }
 
     public function messages(): array

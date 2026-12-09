@@ -1,34 +1,112 @@
 @php($R = \App\Http\Requests\StoreLeadRequest::class)
-@extends('layouts.app', ['title' => 'Start a Project', 'description' => 'Tell Gilbey Carpentry about your cabinetry, built-in, range hood or trim project. Takes about five minutes.'])
+@php($planner = config('planner'))
+@extends('layouts.app', ['title' => 'Start a Project', 'description' => 'Tell Gilbey Carpentry about your cabinetry, built-in, range hood or trim project. Takes about five minutes on your phone.'])
 @section('content')
-@include('partials.page-head', ['eyebrow' => 'Project planner', 'heading' => 'Tell me about your project', 'lead' => 'About five minutes. Unknown answers are fine; leave them blank. You will get a reference number when you finish.'])
-<div class="container-page mt-12">
+@include('partials.page-head', ['eyebrow' => 'Project planner', 'heading' => 'Tell me about your project', 'lead' => 'About five minutes, and it works well on a phone. Skip anything you don\'t know. You\'ll get a reference number at the end.'])
+<div class="container-page mt-10">
     <form method="POST" action="{{ route('leads.store') }}" enctype="multipart/form-data" novalidate
           class="mx-auto max-w-2xl" data-planner @if($errors->any()) data-has-old="1" @endif>
         @csrf
         @if ($errors->any())
             <div role="alert" class="mb-8 rounded-sm border border-red-800/40 bg-red-50 p-4 text-[15px] text-red-900">Please check the highlighted fields. {{ $errors->has('photos.*') || $errors->has('photos') ? 'Photos must be re-attached after a correction.' : '' }}</div>
         @endif
+        <div class="mb-6" aria-hidden="true"><div class="h-1.5 w-full overflow-hidden rounded-full bg-forest/10"><div class="h-full bg-walnut transition-all" data-progress-bar style="width:0"></div></div></div>
         <p class="mb-6 text-sm font-semibold text-walnut" data-progress aria-live="polite"></p>
 
-        {{-- Honeypot: hidden from people, tempting to bots --}}
         <div class="hidden" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
-        <fieldset data-step data-title="Project" class="space-y-6">
-            <legend tabindex="-1" class="mb-2 font-serif text-2xl text-forest">The project</legend>
-            <div>
-                <label for="service_id" class="field-label">What kind of project?</label>
-                <select id="service_id" name="service_id" class="field">
-                    <option value="">Not sure / something else</option>
-                    @foreach ($services as $s)<option value="{{ $s->id }}" @selected(old('service_id', $preselect) == $s->id)>{{ $s->title }}</option>@endforeach
-                </select>
-                @include('partials.err', ['f' => 'service_id'])
+        {{-- 1. Project type --}}
+        <fieldset data-step data-title="Project type">
+            <legend tabindex="-1" class="mb-4 font-serif text-2xl text-forest">What are you planning?</legend>
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                @foreach ($services as $s)
+                    <label class="group relative flex cursor-pointer flex-col overflow-hidden rounded-sm border border-forest/20 bg-white transition has-[:checked]:border-walnut has-[:checked]:ring-2 has-[:checked]:ring-walnut has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-forest">
+                        <input type="radio" name="service_id" value="{{ $s->id }}" data-slug="{{ $s->slug }}" class="sr-only" @checked(old('service_id', $preselect) == $s->id)>
+                        <span class="block aspect-[4/3] overflow-hidden bg-oak-200/60">
+                            @if ($s->card_image)
+                                <img src="{{ asset($s->card_image.'-480.webp') }}" alt="" loading="lazy" class="h-full w-full object-cover">
+                            @else
+                                <span class="flex h-full items-center justify-center text-walnut">@include('planner.icon', ['name' => str_contains($s->slug, 'fireplace') ? 'bookcase' : (str_contains($s->slug, 'office') ? 'pantry' : 'house'), 'class' => 'h-16 w-20'])</span>
+                            @endif
+                        </span>
+                        <span class="flex flex-1 items-start justify-between gap-2 p-3 text-[15px] font-semibold leading-snug text-forest">{{ $s->title }}
+                            <span class="mt-0.5 hidden h-5 w-5 shrink-0 items-center justify-center rounded-full bg-walnut text-xs text-white group-has-[:checked]:flex" aria-hidden="true">✓</span></span>
+                    </label>
+                @endforeach
+                <label class="group relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-sm border border-dashed border-forest/30 bg-white p-4 text-center transition has-[:checked]:border-walnut has-[:checked]:ring-2 has-[:checked]:ring-walnut has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-forest">
+                    <input type="radio" name="service_id" value="" data-slug="" class="sr-only" @checked(old('service_id', $preselect) === null && $errors->any())>
+                    <span class="text-walnut">@include('planner.icon', ['name' => 'unsure'])</span>
+                    <span class="text-[15px] font-semibold text-forest">Something else / not sure</span>
+                </label>
             </div>
+            @include('partials.err', ['f' => 'service_id'])
+        </fieldset>
+
+        {{-- 2. Guided options --}}
+        <fieldset data-step data-title="Details" class="mt-12 space-y-8">
+            <legend tabindex="-1" class="mb-2 font-serif text-2xl text-forest">A few details</legend>
+            @foreach ($services as $s)
+                @php($cfg = $planner[$s->slug] ?? null)
+                @if ($cfg && $cfg['questions'])
+                    <div data-options-for="{{ $s->slug }}" class="space-y-7">
+                        <p class="text-sm font-semibold uppercase tracking-wider text-charcoal/60 [.is-enhanced_&]:hidden">{{ $s->title }}</p>
+                        @foreach ($cfg['questions'] as $q)
+                            @php($multi = ! empty($q['multiple']))
+                            @php($hasIcons = collect($q['options'])->contains(fn ($o) => isset($o['icon']) && $o['icon'] !== 'unsure'))
+                            <div role="{{ $multi ? 'group' : 'radiogroup' }}" aria-labelledby="q-{{ $s->slug }}-{{ $q['key'] }}">
+                                <p id="q-{{ $s->slug }}-{{ $q['key'] }}" class="field-label">{{ $q['label'] }}</p>
+                                <div @class(['grid gap-2', 'grid-cols-2 sm:grid-cols-4' => $hasIcons, 'grid-cols-2 sm:grid-cols-3' => ! $hasIcons])>
+                                    @foreach ($q['options'] as $val => $opt)
+                                        @php($name = $multi ? "answers[{$q['key']}][]" : "answers[{$q['key']}]")
+                                        @php($old = old("answers.{$q['key']}"))
+                                        <label class="flex cursor-pointer flex-col items-center gap-1.5 rounded-sm border border-charcoal/20 bg-white px-2 py-3 text-center text-sm font-medium transition has-[:checked]:border-walnut has-[:checked]:bg-oak-200/50 has-[:checked]:ring-2 has-[:checked]:ring-walnut has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-forest">
+                                            <input type="{{ $multi ? 'checkbox' : 'radio' }}" name="{{ $name }}" value="{{ $val }}" class="sr-only"
+                                                @checked($multi ? in_array($val, (array) $old, true) : $old === (string) $val)>
+                                            @if ($hasIcons || ($opt['icon'] ?? null) === 'unsure')
+                                                @if (isset($opt['icon']))<span class="text-forest">@include('planner.icon', ['name' => $opt['icon']])</span>@endif
+                                            @endif
+                                            <span>{{ $opt['label'] }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                @include('partials.err', ['f' => "answers.{$q['key']}"])
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            @endforeach
             <div>
-                <label for="description" class="field-label">Describe what you have in mind <span class="font-normal text-charcoal/60">(required)</span></label>
-                <textarea id="description" name="description" rows="6" required minlength="20" maxlength="4000" class="field" aria-describedby="description-help @error('description') description-error @enderror">{{ old('description') }}</textarea>
-                <p id="description-help" class="field-help">What room, what you want to change, and anything you already know you like.</p>
+                <label for="description" class="field-label">Tell me about it in your own words <span class="font-normal text-charcoal/60">(required)</span></label>
+                <textarea id="description" name="description" rows="5" required minlength="20" maxlength="4000" class="field" aria-describedby="description-help @error('description') description-error @enderror">{{ old('description') }}</textarea>
+                <p id="description-help" class="field-help">Which room, what you'd like to change, and anything you already know you like.</p>
                 @include('partials.err', ['f' => 'description'])
+            </div>
+        </fieldset>
+
+        {{-- 3. Size and location --}}
+        <fieldset data-step data-title="Size and location" class="mt-12 space-y-6">
+            <legend tabindex="-1" class="mb-2 font-serif text-2xl text-forest">Size and location</legend>
+            <div class="rounded-sm border border-forest/15 bg-white p-4" data-measure-block>
+                <p class="field-label">Rough measurements</p>
+                <p class="field-help !mt-0 mb-3">A tape measure is plenty. Round to the nearest inch, or skip this.</p>
+                @foreach (['wall', 'hood', 'cabinets', 'stairs'] as $type)
+                    <div data-measure="{{ $type }}" @if($type !== 'wall') hidden @endif>
+                        @include('planner.measure', ['type' => $type])
+                    </div>
+                @endforeach
+                <div class="mt-3 grid gap-4 sm:grid-cols-2" data-measure-inputs>
+                    @foreach (['width' => ['A', 'Width', 60], 'height' => ['B', 'Height (floor to ceiling)', 20]] as $k => [$letter, $label, $maxFt])
+                        <div>
+                            <p class="field-label" id="{{ $k }}-label"><span class="mr-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-walnut text-xs text-white">{{ $letter }}</span>{{ $label }}</p>
+                            <div class="flex items-center gap-2" role="group" aria-labelledby="{{ $k }}-label">
+                                <input name="{{ $k }}_ft" type="number" inputmode="decimal" min="0" max="{{ $maxFt }}" step="1" value="{{ old($k.'_ft') }}" class="field !w-20" aria-label="{{ $label }} feet"><span>ft</span>
+                                <input name="{{ $k }}_in" type="number" inputmode="decimal" min="0" max="11.99" step="0.5" value="{{ old($k.'_in') }}" class="field !w-20" aria-label="{{ $label }} inches"><span>in</span>
+                            </div>
+                            @include('partials.err', ['f' => $k.'_ft'])
+                        </div>
+                    @endforeach
+                </div>
+                <label class="mt-4 flex items-center gap-3 text-[15px]"><input type="checkbox" name="measure_unsure" value="1" data-measure-unsure @checked(old('measure_unsure'))> I'm not sure yet. Measurements will be taken at the consultation.</label>
             </div>
             <div class="grid gap-6 sm:grid-cols-2">
                 <div>
@@ -41,54 +119,70 @@
                     <input id="city" name="city" maxlength="80" autocomplete="address-level2" value="{{ old('city') }}" class="field">
                 </div>
             </div>
+            <div class="grid gap-6 sm:grid-cols-2">
+                <div>
+                    <label for="desired_finish" class="field-label">Finish or color you're picturing</label>
+                    <input id="desired_finish" name="desired_finish" maxlength="120" value="{{ old('desired_finish') }}" class="field" placeholder="e.g. white like the trim">
+                </div>
+                <div>
+                    <label for="existing_conditions" class="field-label">Anything about the space I should know?</label>
+                    <input id="existing_conditions" name="existing_conditions" maxlength="500" value="{{ old('existing_conditions') }}" class="field" placeholder="e.g. uneven floor, outlet in the way">
+                </div>
+            </div>
         </fieldset>
 
-        <fieldset data-step data-title="Details" class="mt-10 space-y-6">
-            <legend tabindex="-1" class="mb-2 font-serif text-2xl text-forest">Details and photos</legend>
-            <div>
-                <label for="dimensions" class="field-label">Rough dimensions</label>
-                <input id="dimensions" name="dimensions" maxlength="500" value="{{ old('dimensions') }}" class="field" placeholder="e.g. wall is about 12 ft wide, 8 ft ceiling">
-                <p class="field-help">Optional. Estimates are fine.</p>
-            </div>
-            <div>
-                <label for="desired_finish" class="field-label">Finish you're picturing</label>
-                <input id="desired_finish" name="desired_finish" maxlength="120" value="{{ old('desired_finish') }}" class="field" placeholder="e.g. painted white, stained oak, not sure">
-            </div>
-            <div>
-                <label for="existing_conditions" class="field-label">Anything about the space I should know?</label>
-                <input id="existing_conditions" name="existing_conditions" maxlength="500" value="{{ old('existing_conditions') }}" class="field" placeholder="e.g. keeping existing cabinets, uneven floor, outlet in the way">
-            </div>
+        {{-- 4. Photos and inspiration --}}
+        <fieldset data-step data-title="Photos" class="mt-12 space-y-8">
+            <legend tabindex="-1" class="mb-2 font-serif text-2xl text-forest">Photos</legend>
             <div>
                 <label for="photos" class="field-label">Photos of the space</label>
+                <p id="photos-help" class="field-help !mt-0 mb-3">Up to {{ config('gilbey.upload.max_files') }} photos. After adding one, you can draw on it to point things out and add a note. Photos stay private, location data is removed, and they're never published.</p>
                 <input id="photos" name="photos[]" type="file" multiple accept="image/jpeg,image/png,image/webp" data-max="{{ config('gilbey.upload.max_files') }}" class="field file:mr-3 file:rounded-sm file:border-0 file:bg-forest file:px-3 file:py-1.5 file:text-linen" aria-describedby="photos-help">
-                <p id="photos-help" class="field-help">Up to {{ config('gilbey.upload.max_files') }} photos, JPG, PNG or WebP, 10 MB each. Photos are kept private, location data is removed, and they are never published.</p>
                 <p class="field-help" data-photo-list aria-live="polite"></p>
+                <ul class="mt-4 space-y-4" data-photo-items></ul>
                 @include('partials.err', ['f' => 'photos'])
                 @foreach ($errors->get('photos.*') as $msgs)<p class="field-error">{{ $msgs[0] }}</p>@endforeach
             </div>
+            @if ($inspiration->isNotEmpty())
+                <div role="group" aria-labelledby="like-label">
+                    <p class="field-label" id="like-label">Any of these feel right? <span class="font-normal text-charcoal/60">(optional, tap any)</span></p>
+                    <div class="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                        @foreach ($inspiration as $a)
+                            <label class="group relative block cursor-pointer overflow-hidden rounded-sm ring-offset-2 has-[:checked]:ring-4 has-[:checked]:ring-walnut has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-forest">
+                                <input type="checkbox" name="liked_asset_ids[]" value="{{ $a->id }}" class="sr-only" @checked(in_array($a->id, (array) old('liked_asset_ids')))>
+                                <img src="{{ $a->url(480) }}" alt="{{ $a->alt_text }}" loading="lazy" class="aspect-square w-full object-cover transition group-has-[:checked]:opacity-90">
+                                <span class="absolute right-1.5 top-1.5 hidden h-6 w-6 items-center justify-center rounded-full bg-walnut text-sm text-white shadow group-has-[:checked]:flex" aria-hidden="true">♥</span>
+                            </label>
+                        @endforeach
+                    </div>
+                    @include('partials.err', ['f' => 'liked_asset_ids'])
+                </div>
+            @endif
         </fieldset>
 
-        <fieldset data-step data-title="Budget and timing" class="mt-10 space-y-6">
+        {{-- 5. Budget and timing --}}
+        <fieldset data-step data-title="Budget and timing" class="mt-12 space-y-6">
             <legend tabindex="-1" class="mb-2 font-serif text-2xl text-forest">Budget and timing</legend>
-            <div>
+            <div role="radiogroup" aria-labelledby="budget-label">
                 <p class="field-label" id="budget-label">Budget range</p>
-                <div class="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-labelledby="budget-label">
+                <div class="grid gap-2 sm:grid-cols-2">
                     @foreach ($R::BUDGETS as $k => $label)
-                        <label class="flex items-center gap-3 rounded-sm border border-charcoal/20 bg-white px-3 py-2.5"><input type="radio" name="budget_band" value="{{ $k }}" @checked(old('budget_band') === $k)> {{ $label }}</label>
+                        <label class="flex cursor-pointer items-center gap-3 rounded-sm border border-charcoal/20 bg-white px-3 py-3 has-[:checked]:border-walnut has-[:checked]:ring-2 has-[:checked]:ring-walnut"><input type="radio" name="budget_band" value="{{ $k }}" @checked(old('budget_band') === $k)> {{ $label }}</label>
                     @endforeach
                 </div>
             </div>
-            <div>
+            <div role="radiogroup" aria-labelledby="timing-label">
                 <p class="field-label" id="timing-label">When would you like this done?</p>
-                <div class="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-labelledby="timing-label">
+                <div class="grid gap-2 sm:grid-cols-2">
                     @foreach ($R::TIMINGS as $k => $label)
-                        <label class="flex items-center gap-3 rounded-sm border border-charcoal/20 bg-white px-3 py-2.5"><input type="radio" name="timing" value="{{ $k }}" @checked(old('timing') === $k)> {{ $label }}</label>
+                        <label class="flex cursor-pointer items-center gap-3 rounded-sm border border-charcoal/20 bg-white px-3 py-3 has-[:checked]:border-walnut has-[:checked]:ring-2 has-[:checked]:ring-walnut"><input type="radio" name="timing" value="{{ $k }}" @checked(old('timing') === $k)> {{ $label }}</label>
                     @endforeach
                 </div>
             </div>
         </fieldset>
 
-        <fieldset data-step data-title="Contact" class="mt-10 space-y-6">
+        {{-- 6. Contact --}}
+        <fieldset data-step data-title="Contact" class="mt-12 space-y-6">
             <legend tabindex="-1" class="mb-2 font-serif text-2xl text-forest">How to reach you</legend>
             <div>
                 <label for="name" class="field-label">Name <span class="font-normal text-charcoal/60">(required)</span></label>
@@ -124,7 +218,7 @@
             </div>
         </fieldset>
 
-        <div class="mt-10 flex items-center justify-between gap-4 border-t border-forest/15 pt-6">
+        <div class="sticky bottom-0 z-10 -mx-5 mt-10 flex items-center justify-between gap-4 border-t border-forest/15 bg-linen/95 px-5 py-4 backdrop-blur sm:static sm:mx-0 sm:bg-transparent sm:px-0">
             <button type="button" class="btn-outline" data-back hidden>Back</button>
             <span></span>
             <button type="button" class="btn-primary" data-next hidden>Continue</button>
@@ -132,4 +226,36 @@
         </div>
     </form>
 </div>
+
+<script type="application/json" id="planner-measure-map">{!! json_encode(collect(config('planner'))->map(fn ($c) => $c['measure'])->all(), JSON_HEX_TAG) !!}</script>
+{{-- Photo markup editor (enhancement only) --}}
+<dialog data-markup class="m-auto w-[min(96vw,900px)] rounded-sm p-0 backdrop:bg-charcoal/70">
+    <div class="flex items-center justify-between gap-3 border-b border-forest/15 px-4 py-3">
+        <p class="font-serif text-xl text-forest">Draw on your photo</p>
+        <button type="button" class="text-sm font-semibold text-charcoal/70" data-markup-cancel>Cancel</button>
+    </div>
+    <div class="bg-charcoal/90 p-2"><canvas data-markup-canvas class="mx-auto block max-h-[65vh] max-w-full touch-none rounded-sm"></canvas></div>
+    <div class="flex flex-wrap items-center gap-2 px-4 py-3">
+        <span class="text-sm text-charcoal/70">Circle or point at anything I should see.</span>
+        <span class="flex-1"></span>
+        <button type="button" class="btn-outline !px-3 !py-2" data-markup-undo>Undo</button>
+        <button type="button" class="btn-outline !px-3 !py-2" data-markup-clear>Clear</button>
+        <button type="button" class="btn-primary !px-4 !py-2" data-markup-done>Done</button>
+    </div>
+</dialog>
+<template data-photo-template>
+    <li class="flex gap-3 rounded-sm border border-forest/15 bg-white p-3">
+        <img alt="" class="h-24 w-24 shrink-0 rounded-sm object-cover" data-thumb>
+        <div class="flex min-w-0 flex-1 flex-col gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" class="btn-outline !px-3 !py-1.5 !text-sm" data-markup-open>Draw on photo</button>
+                <button type="button" class="text-sm font-semibold text-red-800" data-remove>Remove</button>
+                <span class="text-xs font-semibold text-walnut" data-marked-badge hidden>Marked up</span>
+            </div>
+            <label class="sr-only" data-note-label>Note for this photo</label>
+            <input type="text" maxlength="500" class="field !py-2 !text-[15px]" placeholder="Note for this photo (optional)" data-note>
+            <input type="hidden" value="0" data-marked>
+        </div>
+    </li>
+</template>
 @endsection

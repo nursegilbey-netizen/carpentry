@@ -6,6 +6,7 @@ use App\Filament\Resources\Leads\Tables\LeadsTable;
 use App\Http\Requests\StoreLeadRequest as R;
 use App\Models\Lead;
 use App\Support\LeadStatus;
+use App\Support\Planner;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
 use Filament\Schemas\Components\Grid;
@@ -24,8 +25,12 @@ class LeadInfolist
                         ->formatStateUsing(fn (Lead $r) => trim(($r->city ? $r->city.', ' : '').$r->zip))
                         ->badge()->color(fn (Lead $r) => $r->outside_service_area ? 'danger' : 'gray')
                         ->helperText(fn (Lead $r) => $r->outside_service_area ? 'Outside your listed service-area ZIPs' : null),
+                    TextEntry::make('answers')->label('Their choices')->columnSpanFull()
+                        ->state(fn (Lead $record) => collect(Planner::describe($record->service, $record->answers))->map(fn ($v, $k) => "{$k}: {$v}")->values()->all())
+                        ->listWithLineBreaks()->placeholder('No guided choices'),
                     TextEntry::make('description')->columnSpanFull()->prose(),
-                    TextEntry::make('dimensions')->placeholder('—'),
+                    TextEntry::make('measurements')->label('Measurements')
+                        ->state(fn (Lead $record) => Planner::describeMeasurements($record->measurements) ?? $record->dimensions)->placeholder('—'),
                     TextEntry::make('desired_finish')->label('Finish')->placeholder('—'),
                     TextEntry::make('existing_conditions')->label('Existing conditions')->placeholder('—')->columnSpanFull(),
                     TextEntry::make('budget_band')->label('Budget')->formatStateUsing(fn ($state) => R::BUDGETS[$state] ?? $state)->placeholder('Not given'),
@@ -34,6 +39,9 @@ class LeadInfolist
                 Section::make('Photos')->schema([
                     ViewEntry::make('attachments')->hiddenLabel()->view('filament.lead-photos'),
                 ]),
+                Section::make('Portfolio photos they liked')->collapsible()
+                    ->visible(fn (Lead $record) => ! empty($record->liked_asset_ids))
+                    ->schema([ViewEntry::make('liked_asset_ids')->hiddenLabel()->view('filament.lead-likes')]),
             ]),
             Grid::make(1)->columnSpan(1)->schema([
                 Section::make('Status')->schema([

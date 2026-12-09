@@ -1,6 +1,15 @@
 # Changelog
 
 ## [Unreleased] - M1
+### Added (planner upgrade)
+- Visual project picker: photo cards per service (card photo chosen in admin > Services).
+- Guided, illustrated options per service from `config/planner.php`, validated server-side; stored as `leads.answers`.
+- Measuring guide with service-specific diagrams, feet + inches inputs and an "I'm not sure" option; stored as `leads.measurements`.
+- In-browser photo shrinking (faster phone uploads), finger/mouse markup on photos, per-photo notes; `attachments.note` and `marked_up`.
+- "Any of these feel right?" portfolio picks; stored as `leads.liked_asset_ids` (public photos only).
+- Six-step flow with progress bar, sticky phone buttons, auto-advance after picking a project type.
+- Admin inquiry view and owner email show choices, measurements, photo notes/markup and liked photos. 8 new tests (55 total).
+
 ### Added (admin)
 - Filament 5 owner panel at /admin with required authenticator-app 2FA, recovery codes, owner-only access, local initials avatars.
 - Inquiry inbox: Open/New/On hold/Closed tabs, fit score (service, area, budget, timing, photos), outside-service-area flag from ZIP lists, overdue flag (2 business days), private photo grid, status changes with required reasons, mark replied, score override with reason, private notes, history.

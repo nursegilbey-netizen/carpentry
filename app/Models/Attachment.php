@@ -11,7 +11,7 @@ class Attachment extends Model
 
     protected function casts(): array
     {
-        return ['metadata_stripped' => 'boolean'];
+        return ['metadata_stripped' => 'boolean', 'marked_up' => 'boolean'];
     }
 
     public function owner(): MorphTo

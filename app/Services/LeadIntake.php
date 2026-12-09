@@ -25,9 +25,11 @@ class LeadIntake
      *
      * @param  array<string, mixed>  $data  validated input
      * @param  UploadedFile[]  $photos
+     * @param  array<int, string|null>  $photoNotes  aligned with $photos by index
+     * @param  array<int, bool|string|null>  $photoMarked  aligned with $photos by index
      * @return array{lead: Lead, duplicate: bool}
      */
-    public function handle(array $data, array $photos, ?string $ip): array
+    public function handle(array $data, array $photos, ?string $ip, array $photoNotes = [], array $photoMarked = []): array
     {
         $dedupe = hash('sha256', implode('|', [
             $data['email'],
@@ -48,7 +50,7 @@ class LeadIntake
         $storedPaths = [];
 
         try {
-            $lead = DB::transaction(function () use ($data, $photos, $dedupe, $ipHash, $correlation, &$storedPaths) {
+            $lead = DB::transaction(function () use ($data, $photos, $photoNotes, $photoMarked, $dedupe, $ipHash, $correlation, &$storedPaths) {
                 $contact = Contact::where('email', $data['email'])->first();
                 if (! $contact) {
                     $customer = Customer::create(['display_name' => $data['name'], 'source' => 'web']);
@@ -75,6 +77,9 @@ class LeadIntake
                     'outside_service_area' => \App\Models\ServiceArea::isOutside($data['zip']),
                     'city' => $data['city'] ?? null,
                     'description' => $data['description'],
+                    'answers' => $data['answers'] ?? null,
+                    'measurements' => $data['measurements'] ?? null,
+                    'liked_asset_ids' => $data['liked_asset_ids'] ?? null,
                     'dimensions' => $data['dimensions'] ?? null,
                     'desired_finish' => $data['desired_finish'] ?? null,
                     'existing_conditions' => $data['existing_conditions'] ?? null,
@@ -86,7 +91,7 @@ class LeadIntake
                 ]);
                 $lead->events()->create(['from_status' => null, 'to_status' => 'new', 'reason' => 'Web inquiry']);
 
-                foreach ($photos as $photo) {
+                foreach (array_values($photos) as $i => $photo) {
                     $clean = $this->sanitizer->sanitize($photo);
                     $path = 'leads/'.$lead->id.'/'.Str::random(32).'.'.$clean['ext'];
                     Storage::disk('local')->put($path, $clean['binary']);
@@ -94,6 +99,8 @@ class LeadIntake
                     $lead->attachments()->create([
                         'disk' => 'local', 'path' => $path,
                         'original_name' => Str::limit($photo->getClientOriginalName(), 190, ''),
+                        'note' => filled($photoNotes[$i] ?? null) ? Str::limit(trim((string) $photoNotes[$i]), 500, '') : null,
+                        'marked_up' => filter_var($photoMarked[$i] ?? false, FILTER_VALIDATE_BOOLEAN),
                         'mime' => $clean['mime'], 'bytes' => strlen($clean['binary']),
                         'sha256' => hash('sha256', $clean['binary']), 'metadata_stripped' => true,
                     ]);

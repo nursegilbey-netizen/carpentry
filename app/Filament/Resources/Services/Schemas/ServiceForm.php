@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Services\Schemas;
 
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
@@ -34,6 +35,10 @@ class ServiceForm
                     ->helperText('Shown as a non-binding "typically from" range. Off until you approve it.'),
                 Toggle::make('published')->label('Visible on the website'),
                 Toggle::make('featured')->label('Feature on home page')->helperText('First four featured services appear on the home page.'),
+                Select::make('card_image')->label('Photo on the project planner card')
+                    ->options(fn () => \App\Models\PortfolioAsset::with('project:id,title')->get()
+                        ->mapWithKeys(fn ($a) => [$a->base_path => $a->project?->title.' — '.\Illuminate\Support\Str::limit($a->alt_text, 50)])->all())
+                    ->searchable()->placeholder('Line drawing instead of a photo'),
                 TextInput::make('sort')->numeric()->default(0),
             ]),
         ]);
