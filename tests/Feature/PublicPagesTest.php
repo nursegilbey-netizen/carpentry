@@ -69,4 +69,22 @@ class PublicPagesTest extends TestCase
     {
         $this->get('/')->assertHeader('X-Robots-Tag', 'noindex, nofollow')->assertSee('noindex, nofollow', false);
     }
+
+    public function test_every_internal_link_on_key_pages_resolves(): void
+    {
+        $seen = [];
+        foreach (['/', '/portfolio', '/services', '/portfolio/founder-kitchen-transformation'] as $page) {
+            $base = rtrim(url('/'), '/');
+            preg_match_all('/href="('.preg_quote($base, '/').'[^"#]*)"/', $this->get($page)->getContent(), $m);
+            foreach (array_unique($m[1]) as $url) {
+                $path = substr($url, strlen($base)) ?: '/';
+                if (isset($seen[$path]) || str_starts_with($path, '/favicon') || str_starts_with($path, '/build')) {
+                    continue;
+                }
+                $seen[$path] = true;
+                $this->get($path)->assertOk();
+            }
+        }
+        $this->assertArrayHasKey('/portfolio/founder-kitchen-transformation', $seen, 'Portfolio cards must link by slug');
+    }
 }

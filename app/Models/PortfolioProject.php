@@ -10,6 +10,12 @@ class PortfolioProject extends Model
 {
     protected $guarded = ['id'];
 
+    /** Public URLs use the slug: /portfolio/{slug}. */
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
     protected function casts(): array
     {
         return [

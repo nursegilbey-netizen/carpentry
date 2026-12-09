@@ -82,7 +82,7 @@ class AdminTest extends TestCase
     {
         $lead = $this->lead();
         $this->actingAs($this->owner());
-        foreach (['/admin', '/admin/leads', "/admin/leads/{$lead->id}", '/admin/portfolio-projects', '/admin/portfolio-projects/1/edit',
+        foreach (['/admin', '/admin/leads', "/admin/leads/{$lead->id}", '/admin/portfolio-projects', '/admin/portfolio-projects/founder-kitchen-transformation/edit',
             '/admin/services', '/admin/services/1/edit', '/admin/faqs', '/admin/service-areas', '/admin/business-settings'] as $uri) {
             $this->get($uri)->assertOk();
         }
