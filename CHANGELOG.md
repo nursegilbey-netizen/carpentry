@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-10 (home banner)
+- The home page banner photo is chosen in the admin: any portfolio photo's row has "Use as home banner", and a house icon marks the current one. Falls back to the original kitchen shot if the chosen photo's project is unpublished.
+
 ## 2026-12-10 (photos, header)
 - Every photo in the website gallery folder is now on the site: 40 more kitchen photos (process and finished), stair before/railing/finished shots, and new projects for the white oak floors, bathroom, French doors, garden bed and laundry room. `GalleryPhotosSeeder` adds them; re-running adds only what's missing and never recreates a deleted project.
 - Stair project: the "before" was a mid-project photo; the original staircase is now the before.

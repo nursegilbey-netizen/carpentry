@@ -219,6 +219,25 @@ class AdminTest extends TestCase
         $this->assertStringNotContainsString('integrity</span>', $this->get('/')->getContent());
     }
 
+    public function test_owner_can_pick_the_home_banner_photo_and_it_survives_saving_settings(): void
+    {
+        $this->withoutVite();
+        $this->assertStringContainsString('kitchen-hero-1600.webp', $this->get('/')->getContent());
+
+        $this->actingAs($this->owner());
+        $project = PortfolioProject::where('slug', 'founder-kitchen-transformation')->firstOrFail();
+        $photo = $project->assets()->where('base_path', 'images/portfolio/sink-wall-finished')->firstOrFail();
+        Livewire::test(AssetsRelationManager::class, ['ownerRecord' => $project, 'pageClass' => EditPortfolioProject::class])
+            ->callTableAction('homeBanner', $photo)->assertHasNoTableActionErrors();
+        Livewire::test(BusinessSettings::class)->fillForm(['tagline' => 'Something else'])->call('save')->assertHasNoFormErrors();
+        $this->applySavedSettings();
+
+        $this->assertStringContainsString('sink-wall-finished-1600.webp', $this->get('/')->getContent());
+        // A photo whose project is unpublished falls back to the original banner.
+        $project->update(['published' => false]);
+        $this->assertStringNotContainsString('sink-wall-finished-1600.webp', $this->get('/')->getContent());
+    }
+
     /** What AppServiceProvider does on the next request. */
     private function applySavedSettings(): void
     {

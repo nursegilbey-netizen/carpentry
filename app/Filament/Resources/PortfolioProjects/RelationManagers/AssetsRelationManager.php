@@ -74,6 +74,8 @@ class AssetsRelationManager extends RelationManager
                 TextColumn::make('alt_text')->label('Description')->limit(60)->wrap(),
                 TextColumn::make('pair_key')->label('Pair')->placeholder('—'),
                 IconColumn::make('aligned')->boolean()->label('Slider'),
+                IconColumn::make('home_banner')->label('Home banner')->boolean()->trueIcon('heroicon-s-home')->falseIcon(null)
+                    ->state(fn (PortfolioAsset $record) => \App\Http\Controllers\PageController::heroPhoto()?->is($record)),
             ])
             ->headerActions([
                 CreateAction::make()->label('Add photo')
@@ -87,6 +89,14 @@ class AssetsRelationManager extends RelationManager
             ])
             ->recordActions([
                 EditAction::make(),
+                Action::make('homeBanner')->label('Use as home banner')->icon('heroicon-o-home')
+                    ->visible(fn (PortfolioAsset $record) => ! \App\Http\Controllers\PageController::heroPhoto()?->is($record))
+                    ->requiresConfirmation()->modalDescription('This photo goes behind the headline at the top of the home page. Wide, finished shots work best; the left side is darkened for the text.')
+                    ->action(function (PortfolioAsset $record) {
+                        \App\Models\Setting::put('home_hero_asset_id', $record->id, auth()->id());
+                        config(['gilbey.home_hero_asset_id' => $record->id]);
+                        Notification::make()->success()->title('Home page banner updated')->send();
+                    }),
                 Action::make('move')->label('Move')->icon('heroicon-o-arrow-right-circle')
                     ->schema(fn () => [$this->targetProjectField()])
                     ->action(fn (PortfolioAsset $record, array $data) => $this->moveAssets(collect([$record]), (int) $data['target'])),

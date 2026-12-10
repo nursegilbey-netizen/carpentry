@@ -21,10 +21,19 @@ class PageController extends Controller
             'featured' => $featured,
             'caseStudy' => $caseStudy,
             'pair' => $caseStudy?->beforeAfterPairs()[0] ?? null,
-            'hero' => PortfolioAsset::where('base_path', 'images/portfolio/kitchen-hero')
-                ->whereHas('project', fn ($q) => $q->public())->first(),
+            'hero' => self::heroPhoto(),
             'areas' => ServiceArea::where('published', true)->orderBy('sort')->get(),
         ]);
+    }
+
+    /** The photo the owner picked for the home banner (if it is still public), else the original kitchen shot. */
+    public static function heroPhoto(): ?PortfolioAsset
+    {
+        $public = fn ($q) => $q->public();
+        $picked = config('gilbey.home_hero_asset_id');
+
+        return ($picked ? PortfolioAsset::whereKey($picked)->whereHas('project', $public)->first() : null)
+            ?? PortfolioAsset::where('base_path', 'images/portfolio/kitchen-hero')->whereHas('project', $public)->first();
     }
 
     public function serviceAreas(): View

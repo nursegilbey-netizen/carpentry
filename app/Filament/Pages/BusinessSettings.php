@@ -75,7 +75,10 @@ class BusinessSettings extends Page implements HasForms
     {
         $data = $this->form->getState();
         foreach (Setting::EDITABLE as $key) {
-            Setting::put($key, $data[$key] ?? null, auth()->id());
+            if (! array_key_exists($key, $data)) {
+                continue; // set elsewhere (e.g. the home banner photo, from the portfolio photo list)
+            }
+            Setting::put($key, $data[$key], auth()->id());
         }
         AuditEvent::create(['actor_id' => auth()->id(), 'action' => 'settings.updated', 'entity_type' => 'Setting', 'details' => ['keys' => array_keys($data)]]);
 
