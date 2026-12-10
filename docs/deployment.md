@@ -66,3 +66,21 @@ They live in `gilbey-app/public/images/portfolio/uploads/`, which is not in git.
 - [ ] Business email + phone set; owner notification address set
 - [ ] Insurance / licensing wording verified (or left blank)
 - [ ] Backups confirmed restorable
+
+
+## Production (live since 2026-12-09)
+
+| | |
+|---|---|
+| App folder | `~/gilbey-production` (own database and `.env`; mail via hello@gilbeycarpentry.com on smtp.hostinger.com:465) |
+| Web folder | `~/domains/gilbeycarpentry.com/public_html` stays a real folder. Each item in `public/` is symlinked into it; `.htaccess` is copied. The `staging` symlink inside it is left alone. |
+| Old default page | moved to `~/public_html-backup/` |
+
+Deploy:
+
+```
+cd ~/gilbey-production && P=/opt/alt/php83/usr/bin/php && git pull -q && $P /usr/local/bin/composer install --no-dev -o --no-interaction && $P artisan migrate --force && $P artisan optimize && $P artisan filament:optimize
+W=~/domains/gilbeycarpentry.com/public_html; for f in $(ls -A public); do [ "$f" = .htaccess ] && continue; [ -e "$W/$f" ] || ln -s ~/gilbey-production/public/$f $W/$f; done; cp public/.htaccess $W/.htaccess
+```
+
+The second line only matters when a new top-level file or folder appears in `public/`, or `.htaccess` changes.
