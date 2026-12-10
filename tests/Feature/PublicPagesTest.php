@@ -113,4 +113,12 @@ class PublicPagesTest extends TestCase
             }
         }
     }
+
+    public function test_service_areas_are_one_list(): void
+    {
+        foreach (['/service-areas', '/'] as $url) {
+            $this->get($url)->assertOk()->assertSee('Peachtree City')->assertSee('Buckhead')->assertSee('McDonough')
+                ->assertDontSee('Selectively')->assertDontSee('First priority');
+        }
+    }
 }

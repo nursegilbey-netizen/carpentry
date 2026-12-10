@@ -104,12 +104,11 @@
 <section class="container-page mt-24 grid gap-8 md:grid-cols-2" aria-labelledby="area-h">
     <div>
         <p class="eyebrow">Where I work</p>
-        <h2 id="area-h" class="mt-2 text-3xl sm:text-4xl">Based in McDonough, serving Henry County and nearby</h2>
+        <h2 id="area-h" class="mt-2 text-3xl sm:text-4xl">Based in McDonough, serving Henry County and communities within about 45 minutes</h2>
     </div>
     <div class="text-[15px]">
-        <p><strong class="text-forest">First priority:</strong> {{ $areas->where('tier', 'primary')->pluck('name')->join(', ', ' and ') }}.</p>
-        <p class="mt-3"><strong class="text-forest">Selectively:</strong> {{ $areas->where('tier', 'selective')->pluck('name')->join(', ', ' and ') }}.</p>
-        <p class="mt-3 text-charcoal/75">Larger projects elsewhere in metro Atlanta are considered case by case.</p>
+        <p>{{ $areas->pluck('name')->join(', ', ' and ') }}.</p>
+        <p class="mt-3 text-charcoal/75">Nearby but not listed? Ask. Include your ZIP code in the project planner.</p>
         <a href="{{ route('service-areas') }}" class="mt-4 inline-block font-semibold text-walnut">Service areas</a>
     </div>
 </section>

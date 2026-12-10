@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10 (service areas)
+- "First priority" and "Selectively" merged into one list of communities.
+- Added Hampton, Jonesboro & Lake Spivey, Jackson & Lake Jackson, Decatur & Druid Hills, intown Atlanta, Buckhead and Brookhaven (about 45 minutes from McDonough).
+- Service-area FAQ answer updated if it hadn't been edited.
+
 ## 2026-12-09 (admin)
 - Portfolio photos can be moved to another project, one at a time or several at once (keeps files, captions and roles; a moved cover becomes a detail if the other project already has a cover).
 

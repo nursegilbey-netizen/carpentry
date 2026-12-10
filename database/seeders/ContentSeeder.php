@@ -79,15 +79,29 @@ class ContentSeeder extends Seeder
         }
     }
 
+    /** Added December 2026: other communities within about 45 minutes of McDonough. */
+    public const MORE_AREAS = [
+        ['Hampton', ['30228']],
+        ['Jonesboro & Lake Spivey', ['30236']],
+        ['Jackson & Lake Jackson', ['30233']],
+        ['Decatur & Druid Hills', ['30030', '30033', '30307']],
+        ['Intown Atlanta (Virginia-Highland, Morningside, Inman Park, Grant Park)', ['30306', '30307', '30312']],
+        ['Buckhead', ['30305', '30327']],
+        ['Brookhaven', ['30319']],
+    ];
+
     private function areas(): void
     {
         // ZIPs are a starting list for the "outside service area" flag; the owner should verify them in the admin.
         $areas = [
             ['McDonough', 'primary', ['30252', '30253']], ['Ola', 'primary', ['30252']],
             ['Stockbridge & Eagles Landing', 'primary', ['30281']], ['Locust Grove', 'primary', ['30248']],
-            ['Fayetteville', 'selective', ['30214', '30215']], ['Peachtree City', 'selective', ['30269']],
-            ['Senoia', 'selective', ['30276']], ['Tyrone', 'selective', ['30290']],
+            ['Fayetteville', 'primary', ['30214', '30215']], ['Peachtree City', 'primary', ['30269']],
+            ['Senoia', 'primary', ['30276']], ['Tyrone', 'primary', ['30290']],
         ];
+        foreach (self::MORE_AREAS as [$name, $zips]) {
+            $areas[] = [$name, 'primary', $zips];
+        }
         foreach ($areas as $i => [$name, $tier, $zips]) {
             ServiceArea::firstOrCreate(['name' => $name], ['tier' => $tier, 'zips' => $zips, 'sort' => $i, 'published' => true]);
         }
@@ -101,7 +115,7 @@ class ContentSeeder extends Seeder
             ['Do you handle plumbing, electrical or structural work?', 'No. Gilbey Carpentry handles the woodwork. If a project needs plumbing, electrical or structural changes, you will need a licensed trade for that part.'],
             ['Who does the finishing?', 'Painting and finishing are coordinated with a finishing partner, so the finish matches the quality of the build.'],
             ['How soon can you start?', 'Projects are scheduled one at a time. Your reply will include the current lead time.'],
-            ['What areas do you serve?', 'McDonough, Ola, Stockbridge, Eagles Landing and Locust Grove first; Fayetteville, Peachtree City, Senoia and Tyrone selectively. Projects farther into the Atlanta area are considered case by case.'],
+            ['What areas do you serve?', 'Henry County and communities within about 45 minutes of McDonough, including Fayetteville, Peachtree City, Senoia, Tyrone, Decatur, intown Atlanta and Buckhead. The full list is on the Service areas page. If you\'re nearby but not listed, ask.'],
             ['What should I send with my inquiry?', 'A few photos of the space, rough dimensions if you have them, and what you want the room to do. Unknown dimensions or budget are fine.'],
         ];
         foreach ($faqs as $i => [$q, $a]) {

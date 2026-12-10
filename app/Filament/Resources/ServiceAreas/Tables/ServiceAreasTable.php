@@ -15,7 +15,7 @@ class ServiceAreasTable
         return $table->defaultSort('sort')->reorderable('sort')
             ->columns([
                 TextColumn::make('name')->searchable(),
-                TextColumn::make('tier')->badge()->formatStateUsing(fn ($state) => ['primary' => 'First priority', 'selective' => 'Selectively', 'approval' => 'By approval'][$state] ?? $state),
+                TextColumn::make('tier')->badge()->formatStateUsing(fn ($state) => ['primary' => 'Listed', 'selective' => 'Listed (older setting)', 'approval' => 'By approval'][$state] ?? $state),
                 TextColumn::make('zips')->label('ZIPs')->badge()->separator(','),
                 IconColumn::make('published')->boolean(),
             ])
