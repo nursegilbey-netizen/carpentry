@@ -93,11 +93,12 @@ class PublicPagesTest extends TestCase
         PortfolioProject::where('slug', 'founder-kitchen-transformation')->update(['title' => 'Kitchen Transformation']);
         \App\Models\Service::where('slug', 'built-ins')->update(['summary' => 'Owner wording']);
 
+        $kitchenPhotos = PortfolioProject::where('slug', 'founder-kitchen-transformation')->first()->assets()->count();
         $this->seed(ContentSeeder::class);
 
         $this->assertSame('Kitchen Transformation', PortfolioProject::where('slug', 'founder-kitchen-transformation')->value('title'));
         $this->assertSame('Owner wording', \App\Models\Service::where('slug', 'built-ins')->value('summary'));
-        $this->assertSame(13, PortfolioProject::where('slug', 'founder-kitchen-transformation')->first()->assets()->count());
+        $this->assertSame($kitchenPhotos, PortfolioProject::where('slug', 'founder-kitchen-transformation')->first()->assets()->count());
     }
 
     public function test_craftsman_projects_are_in_the_portfolio_and_can_be_added_later(): void
@@ -132,5 +133,25 @@ class PublicPagesTest extends TestCase
         foreach (['gilbey-logo.svg', 'gilbey-logo-black.svg', 'gilbey-logo-white.svg', 'gilbey-mark-simple.svg', 'email-logo.png'] as $file) {
             $this->assertFileExists(public_path("images/brand/{$file}"));
         }
+    }
+
+    public function test_gallery_photos_are_all_in_and_reseeding_is_safe(): void
+    {
+        foreach (\Database\Seeders\GalleryPhotosSeeder::PHOTOS as $slug => $photos) {
+            foreach ($photos as [$file]) {
+                $this->assertFileExists(public_path("images/portfolio/{$file}-960.webp"));
+                $this->assertDatabaseHas('portfolio_assets', ['base_path' => "images/portfolio/{$file}"]);
+            }
+        }
+        $stairs = PortfolioProject::where('slug', 'stair-rebuild-owners-home')->firstOrFail();
+        $this->assertSame(['images/portfolio/stairs-original'], $stairs->assets()->where('role', 'before')->pluck('base_path')->all());
+        $this->get('/portfolio/white-oak-floors')->assertOk()->assertSee('floors-before-living-960.webp');
+
+        // Re-running adds nothing, and never brings back a project the owner deleted.
+        PortfolioProject::where('slug', 'laundry-room')->first()->delete();
+        $count = \App\Models\PortfolioAsset::count();
+        $this->seed(\Database\Seeders\GalleryPhotosSeeder::class);
+        $this->assertSame(0, PortfolioProject::where('slug', 'laundry-room')->count());
+        $this->assertSame($count, \App\Models\PortfolioAsset::count());
     }
 }

@@ -7,7 +7,6 @@ use App\Models\Setting;
 use BackedEnum;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -59,10 +58,10 @@ class BusinessSettings extends Page implements HasForms
                     ->options(['wordmark' => 'Without tagline', 'full' => 'With tagline ("Built with precision and integrity")'])
                     ->helperText('The tagline built into the logo is small at header size; the option below shows a readable one.'),
                 Select::make('header_logo_size')->label('Header logo size')->required()->selectablePlaceholder(false)
-                    ->options(['standard' => 'Standard', 'large' => 'Large', 'xlarge' => 'Extra large'])
+                    ->options(['standard' => 'Standard (72 px)', 'large' => 'Large (96 px)', 'xl' => 'Extra large (128 px)', '2xl' => '2× large (160 px)', '3xl' => '3× large (192 px)'])
                     ->helperText('Phones always use a smaller size so the menu fits.'),
-                Toggle::make('header_tagline')->label('Show the tagline as text beside the header logo')
-                    ->helperText('Uses the Tagline above. Wide screens only.')->inline(false),
+                Select::make('header_subtext')->label('Text under the header logo')->required()->selectablePlaceholder(false)
+                    ->options(fn () => ['descriptor' => config('gilbey.descriptor'), 'tagline' => 'The Tagline above', 'none' => 'None']),
                 Select::make('footer_logo')->label('Footer logo')->required()->selectablePlaceholder(false)
                     ->options(['wordmark' => 'Without tagline', 'full' => 'With tagline']),
             ]),
@@ -76,7 +75,7 @@ class BusinessSettings extends Page implements HasForms
     {
         $data = $this->form->getState();
         foreach (Setting::EDITABLE as $key) {
-            Setting::put($key, $key === 'header_tagline' ? (bool) ($data[$key] ?? false) : ($data[$key] ?? null), auth()->id());
+            Setting::put($key, $data[$key] ?? null, auth()->id());
         }
         AuditEvent::create(['actor_id' => auth()->id(), 'action' => 'settings.updated', 'entity_type' => 'Setting', 'details' => ['keys' => array_keys($data)]]);
 

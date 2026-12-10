@@ -22,6 +22,7 @@ class ContentSeeder extends Seeder
         $this->areas();
         $this->faqs();
         $this->portfolio();
+        $this->call(GalleryPhotosSeeder::class);
     }
 
     private function services(): void
@@ -265,17 +266,6 @@ class ContentSeeder extends Seeder
                 ],
             ],
             [
-                'slug' => 'reclaimed-farmhouse-table', 'title' => 'Reclaimed-Wood Farmhouse Table', 'category' => 'Furniture', 'year' => '2017', 'featured' => false,
-                'summary' => 'A long dining table with a top of mixed reclaimed boards on a cast-iron base.',
-                'scope' => 'Reclaimed boards sorted for color, laid out, glued up on a frame, sanded flat and finished, then mounted on a cast-iron base.',
-                'assets' => [
-                    ['pallet-table', 'Reclaimed wood table top in mixed tones on a cast-iron base', null, 'cover', null],
-                    ['pallet-table-end', 'End view of the reclaimed table top on its iron base', null, 'detail', null],
-                    ['pallet-table-layout', 'Reclaimed boards laid out on the frame before glue-up', 'Boards laid out', 'process', null],
-                    ['pallet-table-glueup', 'Table top glued up and clamped on the shop floor', 'Glue-up', 'process', null],
-                ],
-            ],
-            [
                 'slug' => 'reclaimed-headboard-bed', 'title' => 'Reclaimed-Wood Headboard & Platform Bed', 'category' => 'Furniture', 'year' => '2017', 'featured' => false,
                 'summary' => 'A full-wall headboard of reclaimed boards with built-in lights, over a slatted platform bed.',
                 'scope' => 'Headboard built from mixed reclaimed boards with wall-mounted lights, and a platform bed frame with slats sized for the mattress.',
@@ -284,6 +274,11 @@ class ContentSeeder extends Seeder
                     ['headboard-lights', 'Headboard lights on above the platform bed frame', null, 'detail', null],
                     ['platform-bed-frame', 'Slatted platform bed frame in front of the reclaimed headboard', 'Platform frame', 'process', null],
                     ['headboard-early', 'Reclaimed wood headboard behind a made bed', null, 'detail', null],
+                    // the farmhouse table photos were merged into this project by the owner (Dec 2026)
+                    ['pallet-table', 'Reclaimed wood table top in mixed tones on a cast-iron base', null, 'detail', null],
+                    ['pallet-table-end', 'End view of the reclaimed table top on its iron base', null, 'detail', null],
+                    ['pallet-table-layout', 'Reclaimed boards laid out on the frame before glue-up', 'Boards laid out', 'process', null],
+                    ['pallet-table-glueup', 'Table top glued up and clamped on the shop floor', 'Glue-up', 'process', null],
                 ],
             ],
             [

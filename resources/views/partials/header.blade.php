@@ -2,17 +2,17 @@
 @php($b = config('gilbey'))
 @php($full = ($b['header_logo'] ?? 'wordmark') === 'full')
 {{-- literal class strings so Tailwind keeps them --}}
-@php($size = ['standard' => 'h-14 sm:h-[4.5rem]', 'large' => 'h-16 sm:h-24', 'xlarge' => 'h-[4.5rem] sm:h-28'][$b['header_logo_size'] ?? 'large'] ?? 'h-16 sm:h-24')
+@php($sizes = ['standard' => 'h-14 sm:h-[4.5rem]', 'large' => 'h-16 sm:h-24', 'xl' => 'h-[4.5rem] sm:h-32', '2xl' => 'h-20 sm:h-40', '3xl' => 'h-20 sm:h-48'])
+@php($size = $sizes[$b['header_logo_size'] ?? '2xl'] ?? $sizes['2xl'])
+@php($sub = ['descriptor' => $b['descriptor'] ?? null, 'tagline' => $b['tagline'] ?? null][$b['header_subtext'] ?? 'descriptor'] ?? null)
 <header class="border-b border-forest/10 bg-linen/95">
     <div class="container-page flex items-center justify-between py-3">
-        <div class="flex items-center gap-5">
-            <a href="{{ route('home') }}" class="shrink-0 no-underline" aria-label="Gilbey Carpentry home">
-                <img src="{{ asset($full ? 'images/brand/gilbey-logo.svg' : 'images/brand/gilbey-logo-wordmark.svg') }}" alt="Gilbey Carpentry" width="741" height="{{ $full ? 399 : 396 }}" class="{{ $size }} w-auto">
-            </a>
-            @if (($b['header_tagline'] ?? false) && filled($b['tagline'] ?? null))
-                <p class="hidden max-w-[13rem] border-l border-walnut/40 pl-5 font-serif text-[15px] italic leading-snug text-walnut xl:block">{{ $b['tagline'] }}</p>
+        <a href="{{ route('home') }}" class="flex shrink-0 flex-col items-center no-underline" aria-label="Gilbey Carpentry home">
+            <img src="{{ asset($full ? 'images/brand/gilbey-logo.svg' : 'images/brand/gilbey-logo-wordmark.svg') }}" alt="Gilbey Carpentry" width="741" height="{{ $full ? 399 : 396 }}" class="{{ $size }} w-auto">
+            @if (filled($sub))
+                <span class="mt-1 block max-w-[11rem] text-center text-[9px] font-semibold uppercase leading-snug tracking-[0.16em] text-charcoal/70 sm:max-w-none sm:whitespace-nowrap sm:text-[11px]">{{ $sub }}</span>
             @endif
-        </div>
+        </a>
         <nav aria-label="Main" class="hidden items-center gap-7 lg:flex">
             @foreach ($nav as $r => $label)
                 <a href="{{ route($r) }}" @class(['text-[15px] font-medium no-underline hover:text-walnut', 'text-walnut' => request()->routeIs(str_replace('.index', '', $r).'*')]) @if(request()->routeIs($r)) aria-current="page" @endif>{{ $label }}</a>

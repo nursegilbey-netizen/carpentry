@@ -13,8 +13,8 @@ return [
 
     // Header logo (editable in admin > Business info)
     'header_logo' => 'wordmark',      // wordmark (no tagline) | full (with the logo's tagline)
-    'header_logo_size' => 'large',    // standard | large | xlarge
-    'header_tagline' => true,         // show the tagline as text beside the logo on wide screens
+    'header_logo_size' => '2xl',      // standard | large | xl | 2xl | 3xl
+    'header_subtext' => 'descriptor', // text under the header logo: none | descriptor | tagline
     'footer_logo' => 'wordmark',      // wordmark | full
     'owner_first_name' => env('GILBEY_OWNER_FIRST_NAME', 'Jeremy'),
     'email' => env('GILBEY_PUBLIC_EMAIL'),          // e.g. hello@gilbeycarpentry.com, once the mailbox exists

@@ -158,8 +158,8 @@ class AdminTest extends TestCase
     public function test_photos_can_be_moved_to_another_project(): void
     {
         $this->actingAs($this->owner());
-        $from = PortfolioProject::where('slug', 'reclaimed-farmhouse-table')->firstOrFail();
-        $to = PortfolioProject::where('slug', 'reclaimed-headboard-bed')->firstOrFail();
+        $from = PortfolioProject::where('slug', 'commercial-millwork')->firstOrFail();
+        $to = PortfolioProject::where('slug', 'deck-and-stairs')->firstOrFail();
         $toBefore = $to->assets()->count();
         $cover = $from->assets()->where('role', 'cover')->firstOrFail();
         $detail = $from->assets()->where('role', 'detail')->firstOrFail();
@@ -200,22 +200,23 @@ class AdminTest extends TestCase
         $this->withoutVite();
         $home = $this->get('/')->getContent();
         $this->assertStringContainsString('gilbey-logo-wordmark.svg', $home);
-        $this->assertStringContainsString('sm:h-24', $home); // large by default
+        $this->assertStringContainsString('sm:h-40', $home); // 2× large by default
+        $this->assertStringContainsString('Custom Cabinetry &amp; Architectural Woodwork</span>', $home);
 
         $this->actingAs($this->owner());
         Livewire::test(BusinessSettings::class)
-            ->fillForm(['header_logo' => 'full', 'header_logo_size' => 'xlarge', 'header_tagline' => true, 'tagline' => 'Built with precision and integrity', 'footer_logo' => 'full'])
+            ->fillForm(['header_logo' => 'full', 'header_logo_size' => '3xl', 'header_subtext' => 'tagline', 'tagline' => 'Built with precision and integrity', 'footer_logo' => 'full'])
             ->call('save')->assertHasNoFormErrors();
         $this->applySavedSettings();
         $html = $this->get('/')->getContent();
         $this->assertStringContainsString('images/brand/gilbey-logo.svg', $html);
         $this->assertStringContainsString('gilbey-logo-reversed.svg', $html);
-        $this->assertStringContainsString('sm:h-28', $html);
-        $this->assertStringContainsString('border-walnut/40 pl-5', $html);
+        $this->assertStringContainsString('sm:h-48', $html);
+        $this->assertStringContainsString('Built with precision and integrity</span>', $html);
 
-        Livewire::test(BusinessSettings::class)->fillForm(['header_tagline' => false])->call('save')->assertHasNoFormErrors();
+        Livewire::test(BusinessSettings::class)->fillForm(['header_subtext' => 'none'])->call('save')->assertHasNoFormErrors();
         $this->applySavedSettings();
-        $this->assertStringNotContainsString('border-walnut/40 pl-5', $this->get('/')->getContent());
+        $this->assertStringNotContainsString('integrity</span>', $this->get('/')->getContent());
     }
 
     /** What AppServiceProvider does on the next request. */

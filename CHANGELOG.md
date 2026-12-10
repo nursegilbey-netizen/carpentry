@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 (photos, header)
+- Every photo in the website gallery folder is now on the site: 40 more kitchen photos (process and finished), stair before/railing/finished shots, and new projects for the white oak floors, bathroom, French doors, garden bed and laundry room. `GalleryPhotosSeeder` adds them; re-running adds only what's missing and never recreates a deleted project.
+- Stair project: the "before" was a mid-project photo; the original staircase is now the before.
+- The farmhouse table photos live in the headboard project in the seeder too, matching the owner's merge.
+- Header logo: five sizes up to 192 px (default 160 px), and the descriptor (or tagline, or nothing) under the logo, chosen in Business info.
+
 ## 2026-12-10 (logo options)
 - Admin > Business info has a Logo section: header logo with or without the tagline, size (standard, large, extra large), the tagline as readable text beside the header logo, and the footer logo version.
 - Header logo is larger by default (large), with the site tagline beside it on wide screens.
