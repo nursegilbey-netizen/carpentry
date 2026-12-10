@@ -195,6 +195,39 @@ class AdminTest extends TestCase
         $this->get('/contact')->assertSee('(678) 555-0199')->assertSee('hello@gilbeycarpentry.com');
     }
 
+    public function test_logo_options_change_the_header_and_footer(): void
+    {
+        $this->withoutVite();
+        $home = $this->get('/')->getContent();
+        $this->assertStringContainsString('gilbey-logo-wordmark.svg', $home);
+        $this->assertStringContainsString('sm:h-24', $home); // large by default
+
+        $this->actingAs($this->owner());
+        Livewire::test(BusinessSettings::class)
+            ->fillForm(['header_logo' => 'full', 'header_logo_size' => 'xlarge', 'header_tagline' => true, 'tagline' => 'Built with precision and integrity', 'footer_logo' => 'full'])
+            ->call('save')->assertHasNoFormErrors();
+        $this->applySavedSettings();
+        $html = $this->get('/')->getContent();
+        $this->assertStringContainsString('images/brand/gilbey-logo.svg', $html);
+        $this->assertStringContainsString('gilbey-logo-reversed.svg', $html);
+        $this->assertStringContainsString('sm:h-28', $html);
+        $this->assertStringContainsString('border-walnut/40 pl-5', $html);
+
+        Livewire::test(BusinessSettings::class)->fillForm(['header_tagline' => false])->call('save')->assertHasNoFormErrors();
+        $this->applySavedSettings();
+        $this->assertStringNotContainsString('border-walnut/40 pl-5', $this->get('/')->getContent());
+    }
+
+    /** What AppServiceProvider does on the next request. */
+    private function applySavedSettings(): void
+    {
+        foreach (\App\Models\Setting::overrides() as $key => $value) {
+            if ($value !== null && $value !== '') {
+                config(["gilbey.{$key}" => $value]);
+            }
+        }
+    }
+
     protected function tearDown(): void
     {
         File::cleanDirectory(public_path('images/portfolio/uploads'));

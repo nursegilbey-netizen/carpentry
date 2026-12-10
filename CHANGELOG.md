@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-10 (logo options)
+- Admin > Business info has a Logo section: header logo with or without the tagline, size (standard, large, extra large), the tagline as readable text beside the header logo, and the footer logo version.
+- Header logo is larger by default (large), with the site tagline beside it on wide screens.
+
 ## 2026-12-10 (logo)
 - New logo (refresh of the original: chisel cutting into the "e", walnut frame, site colours) in the header, footer, admin panel and email header.
 - Logo files in `public/images/brand/`: full colour, reversed, black and white, with and without tagline, as SVG and PNG; G mark for icons.

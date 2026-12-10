@@ -2,7 +2,7 @@
 <footer class="mt-24 bg-forest text-linen/85">
     <div class="container-page grid gap-10 py-14 md:grid-cols-4">
         <div class="md:col-span-2">
-            <img src="{{ asset('images/brand/gilbey-logo-wordmark-reversed.svg') }}" alt="Gilbey Carpentry" width="741" height="396" class="h-20 w-auto" loading="lazy">
+            <img src="{{ asset(($b['footer_logo'] ?? 'wordmark') === 'full' ? 'images/brand/gilbey-logo-reversed.svg' : 'images/brand/gilbey-logo-wordmark-reversed.svg') }}" alt="Gilbey Carpentry" width="741" height="{{ ($b['footer_logo'] ?? 'wordmark') === 'full' ? 399 : 396 }}" class="h-24 w-auto" loading="lazy">
             <p class="mt-2 max-w-sm text-[15px]">{{ $b['tagline'] }}</p>
             <p class="mt-4 text-sm">{{ $b['descriptor'] }} · {{ $b['locality'] }}, {{ $b['region'] }} and Henry County</p>
         </div>

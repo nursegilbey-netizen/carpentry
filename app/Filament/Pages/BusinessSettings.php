@@ -5,7 +5,9 @@ namespace App\Filament\Pages;
 use App\Models\AuditEvent;
 use App\Models\Setting;
 use BackedEnum;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -52,6 +54,18 @@ class BusinessSettings extends Page implements HasForms
                 Textarea::make('insurance_statement')->label('Insurance / licensing statement')->rows(2)->maxLength(300)->columnSpanFull()
                     ->helperText('Only wording you have verified. Leave blank and nothing is shown.'),
             ]),
+            Section::make('Logo')->columns(2)->schema([
+                Select::make('header_logo')->label('Header logo')->required()->selectablePlaceholder(false)
+                    ->options(['wordmark' => 'Without tagline', 'full' => 'With tagline ("Built with precision and integrity")'])
+                    ->helperText('The tagline built into the logo is small at header size; the option below shows a readable one.'),
+                Select::make('header_logo_size')->label('Header logo size')->required()->selectablePlaceholder(false)
+                    ->options(['standard' => 'Standard', 'large' => 'Large', 'xlarge' => 'Extra large'])
+                    ->helperText('Phones always use a smaller size so the menu fits.'),
+                Toggle::make('header_tagline')->label('Show the tagline as text beside the header logo')
+                    ->helperText('Uses the Tagline above. Wide screens only.')->inline(false),
+                Select::make('footer_logo')->label('Footer logo')->required()->selectablePlaceholder(false)
+                    ->options(['wordmark' => 'Without tagline', 'full' => 'With tagline']),
+            ]),
             Section::make('Private')->schema([
                 TextInput::make('owner_notify_email')->label('Send new-inquiry alerts to')->email()->maxLength(190),
             ]),
@@ -62,7 +76,7 @@ class BusinessSettings extends Page implements HasForms
     {
         $data = $this->form->getState();
         foreach (Setting::EDITABLE as $key) {
-            Setting::put($key, $data[$key] ?? null, auth()->id());
+            Setting::put($key, $key === 'header_tagline' ? (bool) ($data[$key] ?? false) : ($data[$key] ?? null), auth()->id());
         }
         AuditEvent::create(['actor_id' => auth()->id(), 'action' => 'settings.updated', 'entity_type' => 'Setting', 'details' => ['keys' => array_keys($data)]]);
 
