@@ -11,10 +11,14 @@
     <meta property="og:description" content="{{ $description ?? $b['tagline'] }}">
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ $canonical ?? url()->current() }}">
-    @isset($ogImage)<meta property="og:image" content="{{ $ogImage }}">@endisset
+    <meta property="og:image" content="{{ $ogImage ?? asset('images/brand/og-default.png') }}">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="theme-color" content="#26332c">
     @unless (app()->isProduction())<meta name="robots" content="noindex, nofollow">@endunless
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+    <link rel="manifest" href="{{ asset('site.webmanifest') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @include('partials.schema')
     @stack('head')

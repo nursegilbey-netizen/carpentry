@@ -7,6 +7,8 @@
         'legalName' => $b['legal_name'],
         'description' => $b['descriptor'],
         'url' => url('/'),
+        'logo' => asset('images/brand/gilbey-mark.png'),
+        'image' => asset('images/brand/og-default.png'),
         'email' => $b['email'],
         'telephone' => $b['phone'],
         'address' => ['@type' => 'PostalAddress', 'addressLocality' => $b['locality'], 'addressRegion' => $b['region'], 'addressCountry' => 'US'],

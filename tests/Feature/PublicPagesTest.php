@@ -78,7 +78,7 @@ class PublicPagesTest extends TestCase
             preg_match_all('/href="('.preg_quote($base, '/').'[^"#]*)"/', $this->get($page)->getContent(), $m);
             foreach (array_unique($m[1]) as $url) {
                 $path = substr($url, strlen($base)) ?: '/';
-                if (isset($seen[$path]) || str_starts_with($path, '/favicon') || str_starts_with($path, '/build')) {
+                if (isset($seen[$path]) || str_starts_with($path, '/favicon') || str_starts_with($path, '/build') || preg_match('/\.(png|svg|ico|webmanifest)$/', $path)) {
                     continue;
                 }
                 $seen[$path] = true;
@@ -119,6 +119,18 @@ class PublicPagesTest extends TestCase
         foreach (['/service-areas', '/'] as $url) {
             $this->get($url)->assertOk()->assertSee('Peachtree City')->assertSee('Buckhead')->assertSee('McDonough')
                 ->assertDontSee('Selectively')->assertDontSee('First priority');
+        }
+    }
+
+    public function test_logo_icons_and_share_image_are_wired_up(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent();
+        foreach (['images/brand/gilbey-logo-wordmark.svg', 'images/brand/gilbey-logo-wordmark-reversed.svg', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest', 'images/brand/og-default.png', 'images/brand/gilbey-mark.png'] as $file) {
+            $this->assertStringContainsString($file, $html);
+            $this->assertFileExists(public_path($file));
+        }
+        foreach (['gilbey-logo.svg', 'gilbey-logo-black.svg', 'gilbey-logo-white.svg', 'gilbey-mark-simple.svg', 'email-logo.png'] as $file) {
+            $this->assertFileExists(public_path("images/brand/{$file}"));
         }
     }
 }

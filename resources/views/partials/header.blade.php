@@ -1,9 +1,8 @@
 @php($nav = ['services.index' => 'Services', 'portfolio.index' => 'Portfolio', 'process' => 'Process', 'about' => 'About', 'faq' => 'FAQ'])
 <header class="border-b border-forest/10 bg-linen/95">
-    <div class="container-page flex items-center justify-between py-4">
+    <div class="container-page flex items-center justify-between py-3">
         <a href="{{ route('home') }}" class="no-underline" aria-label="Gilbey Carpentry home">
-            <span class="block font-serif text-2xl leading-none text-forest">Gilbey <span class="text-walnut">Carpentry</span></span>
-            <span class="mt-1 block text-[11px] font-semibold uppercase tracking-[0.2em] text-charcoal/70">{{ config('gilbey.descriptor') }}</span>
+            <img src="{{ asset('images/brand/gilbey-logo-wordmark.svg') }}" alt="Gilbey Carpentry" width="741" height="396" class="h-14 w-auto sm:h-[4.5rem]">
         </a>
         <nav aria-label="Main" class="hidden items-center gap-7 lg:flex">
             @foreach ($nav as $r => $label)

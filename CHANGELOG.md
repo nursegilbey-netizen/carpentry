@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 (logo)
+- New logo (refresh of the original: chisel cutting into the "e", walnut frame, site colours) in the header, footer, admin panel and email header.
+- Logo files in `public/images/brand/`: full colour, reversed, black and white, with and without tagline, as SVG and PNG; G mark for icons.
+- New favicon set (SVG, ICO, Apple touch icon, 192/512 icons, `site.webmanifest`), default social-share image, logo in structured data.
+- `tools/brand/` regenerates everything; see `docs/brand.md`.
+
 ## 2026-12-10 (service areas)
 - "First priority" and "Selectively" merged into one list of communities.
 - Added Hampton, Jonesboro & Lake Spivey, Jackson & Lake Jackson, Decatur & Druid Hills, intown Atlanta, Buckhead and Brookhaven (about 45 minutes from McDonough).

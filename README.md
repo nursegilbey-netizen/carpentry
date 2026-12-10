@@ -44,3 +44,5 @@ Emails go to the log in development (`MAIL_MAILER=log`).
 - No street address is rendered anywhere; schema uses city only.
 - Uploaded photos are re-encoded (EXIF/GPS removed), renamed randomly and stored outside the web root.
 - Marketing consent is opt-in and separate from permission to reply. Consent and audit rows are append-only.
+
+Logo files and how to rebuild them: `docs/brand.md`.

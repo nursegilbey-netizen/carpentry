@@ -30,6 +30,9 @@ class AdminPanelProvider extends PanelProvider
             ->profile(isSimple: false)
             ->multiFactorAuthentication([AppAuthentication::make()->recoverable()], isRequired: true)
             ->brandName('Gilbey Carpentry')
+            ->brandLogo(asset('images/brand/gilbey-logo-wordmark.svg'))
+            ->darkModeBrandLogo(asset('images/brand/gilbey-logo-wordmark-reversed.svg'))
+            ->brandLogoHeight('3.5rem')
             ->defaultAvatarProvider(\App\Filament\Support\InitialsAvatarProvider::class)
             ->favicon(asset('favicon.svg'))
             ->colors([
