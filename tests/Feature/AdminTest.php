@@ -155,6 +155,26 @@ class AdminTest extends TestCase
         $this->assertFileDoesNotExist(public_path("{$asset->base_path}-960.webp"));
     }
 
+    public function test_photos_can_be_moved_to_another_project(): void
+    {
+        $this->actingAs($this->owner());
+        $from = PortfolioProject::where('slug', 'reclaimed-farmhouse-table')->firstOrFail();
+        $to = PortfolioProject::where('slug', 'reclaimed-headboard-bed')->firstOrFail();
+        $toBefore = $to->assets()->count();
+        $cover = $from->assets()->where('role', 'cover')->firstOrFail();
+        $detail = $from->assets()->where('role', 'detail')->firstOrFail();
+
+        $rm = fn () => Livewire::test(AssetsRelationManager::class, ['ownerRecord' => $from, 'pageClass' => EditPortfolioProject::class]);
+        $rm()->callTableAction('move', $detail, data: ['target' => $to->id])->assertHasNoTableActionErrors();
+        $rm()->callTableBulkAction('move', [$cover], data: ['target' => $to->id])->assertHasNoTableActionErrors();
+
+        $this->assertSame($toBefore + 2, $to->assets()->count());
+        $this->assertSame('detail', $cover->fresh()->role, 'the target keeps its own cover');
+        $this->assertSame(1, $to->assets()->where('role', 'cover')->count());
+        $this->assertFileExists(public_path($detail->fresh()->base_path.'-960.webp'), 'files are kept');
+        $this->assertGreaterThan($to->assets()->where('id', '!=', $detail->id)->where('id', '!=', $cover->id)->max('sort'), $detail->fresh()->sort);
+    }
+
     public function test_customer_project_cannot_be_published_without_consent(): void
     {
         $this->expectException(ValidationException::class);

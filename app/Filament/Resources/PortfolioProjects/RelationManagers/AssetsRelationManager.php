@@ -3,6 +3,11 @@
 namespace App\Filament\Resources\PortfolioProjects\RelationManagers;
 
 use App\Models\PortfolioAsset;
+use App\Models\PortfolioProject;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Notifications\Notification;
+use Illuminate\Support\Collection;
 use App\Services\PortfolioImageProcessor;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
@@ -82,10 +87,45 @@ class AssetsRelationManager extends RelationManager
             ])
             ->recordActions([
                 EditAction::make(),
+                Action::make('move')->label('Move')->icon('heroicon-o-arrow-right-circle')
+                    ->schema(fn () => [$this->targetProjectField()])
+                    ->action(fn (PortfolioAsset $record, array $data) => $this->moveAssets(collect([$record]), (int) $data['target'])),
                 DeleteAction::make()->modalDescription('The photo files are removed from the website.'),
             ])
             ->toolbarActions([
-                BulkActionGroup::make([DeleteBulkAction::make()]),
+                BulkActionGroup::make([
+                    BulkAction::make('move')->label('Move to another project')->icon('heroicon-o-arrow-right-circle')
+                        ->schema(fn () => [$this->targetProjectField()])
+                        ->action(fn (Collection $records, array $data) => $this->moveAssets($records, (int) $data['target']))
+                        ->deselectRecordsAfterCompletion(),
+                    DeleteBulkAction::make(),
+                ]),
             ]);
+    }
+
+    private function targetProjectField(): Select
+    {
+        return Select::make('target')->label('Move to project')->required()->searchable()
+            ->options(PortfolioProject::whereKeyNot($this->getOwnerRecord()->getKey())->orderBy('title')->pluck('title', 'id'))
+            ->helperText('The photos go to the end of that project. Drag to reorder them there.');
+    }
+
+    /** Moves photos to another project, keeping their files, captions and roles. */
+    private function moveAssets(Collection $assets, int $targetId): void
+    {
+        $target = PortfolioProject::findOrFail($targetId);
+        $sort = (int) $target->assets()->max('sort');
+        $hasCover = $target->assets()->where('role', 'cover')->exists();
+        foreach ($assets as $asset) {
+            $role = $asset->role;
+            if ($role === 'cover' && $hasCover) {
+                $role = 'detail'; // keep the target's own card photo
+            }
+            $hasCover = $hasCover || $role === 'cover';
+            $asset->update(['portfolio_project_id' => $target->id, 'role' => $role, 'sort' => ++$sort]);
+        }
+        Notification::make()->success()
+            ->title(count($assets) === 1 ? "Photo moved to {$target->title}" : count($assets)." photos moved to {$target->title}")
+            ->send();
     }
 }

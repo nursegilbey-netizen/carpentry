@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-09 (admin)
+- Portfolio photos can be moved to another project, one at a time or several at once (keeps files, captions and roles; a moved cover becomes a detail if the other project already has a cover).
+
 ## 2026-12-09 (portfolio)
 - Seven more projects from the craftsman examples: commercial millwork, front entry door, deck and stairs, reclaimed farmhouse table, reclaimed headboard and bed, basement finish, hallway flooring.
 - `php artisan db:seed --class=MorePortfolioSeeder --force` adds them to a running site without touching existing projects.
