@@ -99,4 +99,18 @@ class PublicPagesTest extends TestCase
         $this->assertSame('Owner wording', \App\Models\Service::where('slug', 'built-ins')->value('summary'));
         $this->assertSame(13, PortfolioProject::where('slug', 'founder-kitchen-transformation')->first()->assets()->count());
     }
+
+    public function test_craftsman_projects_are_in_the_portfolio_and_can_be_added_later(): void
+    {
+        $this->get('/portfolio')->assertOk()->assertSee('Commercial Millwork')->assertSee('Deck &amp; Stairs', false)->assertSee('Front Entry Door Replacement');
+        $this->get('/portfolio/commercial-millwork')->assertOk()->assertSee('mosaic-desk-960.webp');
+        $count = \App\Models\PortfolioProject::count();
+        $this->seed(\Database\Seeders\MorePortfolioSeeder::class); // re-running adds nothing
+        $this->assertSame($count, \App\Models\PortfolioProject::count());
+        foreach (\Database\Seeders\ContentSeeder::moreProjects() as $p) {
+            foreach ($p['assets'] as [$file]) {
+                $this->assertFileExists(public_path("images/portfolio/{$file}-960.webp"));
+            }
+        }
+    }
 }

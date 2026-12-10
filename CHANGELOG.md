@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-09 (portfolio)
+- Seven more projects from the craftsman examples: commercial millwork, front entry door, deck and stairs, reclaimed farmhouse table, reclaimed headboard and bed, basement finish, hallway flooring.
+- `php artisan db:seed --class=MorePortfolioSeeder --force` adds them to a running site without touching existing projects.
+
 ## 2026-12-09 (planner, round 3)
 - "Cabinet Transformations" is now "Kitchen Transformations" (old page address redirects; title only renamed if it hadn't been edited).
 - Kitchen: rough count of cabinets, doors and drawers, plus optional countertop sections (length × depth).

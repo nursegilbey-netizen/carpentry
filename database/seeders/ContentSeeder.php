@@ -181,7 +181,15 @@ class ContentSeeder extends Seeder
             ],
         ];
 
-        foreach ($projects as $i => $p) {
+        $this->addProjects(array_merge($projects, self::moreProjects()));
+    }
+
+    /** Creates any project whose slug doesn't exist yet. Existing (or owner-edited) projects are never touched. */
+    protected function addProjects(array $projects, int $sortFrom = 0): void
+    {
+        $base = 'images/portfolio/';
+        foreach ($projects as $k => $p) {
+            $i = $sortFrom + $k;
             if (PortfolioProject::where('slug', $p['slug'])->exists()) {
                 continue; // owner may have edited text or photos
             }
@@ -199,5 +207,92 @@ class ContentSeeder extends Seeder
                 ]);
             }
         }
+    }
+
+    /** Earlier work from the craftsman examples folder (added December 2026). */
+    public static function moreProjects(): array
+    {
+        return [
+            [
+                'slug' => 'commercial-millwork', 'title' => 'Commercial Millwork', 'category' => 'Commercial', 'year' => '2011–2014', 'featured' => true,
+                'summary' => 'Reception desks, retail counters, display cases and wall cladding built in a commercial millwork shop.',
+                'scope' => "Pieces built while working as a craftsman in a production millwork shop: a reception desk faced in layered wood blocks, curved and L-shaped retail fixtures, glass display cases, walnut display shelving, and wood-clad office walls.\n\nClients are not named.",
+                'assets' => [
+                    ['mosaic-desk', 'Square reception desk faced in layered wood blocks, in the shop', null, 'cover', null],
+                    ['mosaic-desk-top', 'Reception desk with a solid top over a layered wood-block face', null, 'detail', null],
+                    ['mosaic-desk-panels', 'Layered wood-block panels being assembled for the reception desk', 'Block panels during assembly', 'process', null],
+                    ['curved-display', 'Curved retail display fixture with stacked rings and a central column', 'Curved display fixture', 'detail', null],
+                    ['retail-counter', 'L-shaped retail counter with red trim bands', 'Retail counter', 'detail', null],
+                    ['glass-display-case', 'Slanted glass display case on a rolling cart in the shop', 'Glass display case', 'detail', null],
+                    ['walnut-display-shelving', 'Walnut display shelving with lighting in each bay', 'Lit walnut shelving', 'detail', null],
+                    ['office-wall-cladding', 'Office wall clad in mixed wood planks beside a glass partition', 'Wood-clad office wall', 'detail', null],
+                    ['office-glass-wall', 'Glass-walled office with wood plank cladding on the end and top', null, 'detail', null],
+                ],
+            ],
+            [
+                'slug' => 'front-entry-door', 'title' => 'Front Entry Door Replacement', 'category' => 'Doors & Trim', 'year' => '2019', 'featured' => false,
+                'summary' => 'An old entry door replaced and fitted into the existing surround with sidelights and transom.',
+                'scope' => 'The old door and frame came out, a new door was fitted into the existing surround, and the trim was made good around it.',
+                'assets' => [
+                    ['entry-door-before', 'Red front door with sidelights and a transom before replacement', 'Before', 'before', 'entry-door'],
+                    ['entry-door-after', 'New light-blue front door fitted in the white surround with sidelights', 'After', 'after', 'entry-door'],
+                    ['entry-door-opening', 'Door opening with the old door removed, ready for the new unit', 'Old door removed', 'process', null],
+                ],
+            ],
+            [
+                'slug' => 'deck-and-stairs', 'title' => 'Deck & Stairs', 'category' => 'Outdoor', 'year' => '2020–2021', 'featured' => false,
+                'summary' => 'An old elevated deck torn out and rebuilt with new posts, framing, railings and a switchback stair.',
+                'scope' => 'The old deck was removed down to the footings. New posts, beams and joists were set, then decking, railings and a stair with a landing were built.',
+                'assets' => [
+                    ['deck-after', 'Finished elevated deck with railings and a stair down to a gravel patio', null, 'cover', null],
+                    ['deck-before', 'Old deck being torn out, with lumber piled below', 'Old deck coming down', 'before', null],
+                    ['deck-posts', 'New posts and beams set against the house', 'New posts and beams', 'process', null],
+                    ['deck-framing', 'Deck framing and stair stringers before decking', 'Framing and stair', 'process', null],
+                ],
+            ],
+            [
+                'slug' => 'reclaimed-farmhouse-table', 'title' => 'Reclaimed-Wood Farmhouse Table', 'category' => 'Furniture', 'year' => '2017', 'featured' => false,
+                'summary' => 'A long dining table with a top of mixed reclaimed boards on a cast-iron base.',
+                'scope' => 'Reclaimed boards sorted for color, laid out, glued up on a frame, sanded flat and finished, then mounted on a cast-iron base.',
+                'assets' => [
+                    ['pallet-table', 'Reclaimed wood table top in mixed tones on a cast-iron base', null, 'cover', null],
+                    ['pallet-table-end', 'End view of the reclaimed table top on its iron base', null, 'detail', null],
+                    ['pallet-table-layout', 'Reclaimed boards laid out on the frame before glue-up', 'Boards laid out', 'process', null],
+                    ['pallet-table-glueup', 'Table top glued up and clamped on the shop floor', 'Glue-up', 'process', null],
+                ],
+            ],
+            [
+                'slug' => 'reclaimed-headboard-bed', 'title' => 'Reclaimed-Wood Headboard & Platform Bed', 'category' => 'Furniture', 'year' => '2017', 'featured' => false,
+                'summary' => 'A full-wall headboard of reclaimed boards with built-in lights, over a slatted platform bed.',
+                'scope' => 'Headboard built from mixed reclaimed boards with wall-mounted lights, and a platform bed frame with slats sized for the mattress.',
+                'assets' => [
+                    ['headboard-after', 'Bed with a full-width reclaimed wood headboard and two wall lights', null, 'cover', null],
+                    ['headboard-lights', 'Headboard lights on above the platform bed frame', null, 'detail', null],
+                    ['platform-bed-frame', 'Slatted platform bed frame in front of the reclaimed headboard', 'Platform frame', 'process', null],
+                    ['headboard-early', 'Reclaimed wood headboard behind a made bed', null, 'detail', null],
+                ],
+            ],
+            [
+                'slug' => 'basement-finish', 'title' => 'Basement Finish', 'category' => 'Remodeling', 'year' => '2020–2021', 'featured' => false,
+                'summary' => 'An unfinished basement framed, fitted with doors and French doors, drywalled and floored.',
+                'scope' => 'Walls framed, interior doors and exterior French doors hung, drywall hung, and plank flooring laid.',
+                'assets' => [
+                    ['basement-before', 'Unfinished basement with open framing and doorway', 'Before', 'before', null],
+                    ['basement-french-doors', 'New French doors framed into the basement wall', 'French doors in', 'process', null],
+                    ['basement-drywall', 'Basement room drywalled with interior doors hung', 'Drywall and doors', 'process', null],
+                    ['basement-flooring', 'Plank flooring going down along the finished basement wall', 'Flooring', 'after', null],
+                ],
+            ],
+            [
+                'slug' => 'hallway-flooring', 'title' => 'Hallway & Entry Flooring', 'category' => 'Flooring', 'year' => '2017', 'featured' => false,
+                'summary' => 'Carpet and worn wood in the entry and hallway replaced with continuous plank flooring.',
+                'scope' => 'Old carpet and flooring removed, subfloor prepared, and plank flooring run through the entry and down the hall, scribed around the stair newel.',
+                'assets' => [
+                    ['hallway-floor-before', 'Entry with carpet and worn wood flooring beside the stairs', 'Before', 'before', null],
+                    ['hallway-floor-after', 'Hallway with new plank flooring running to the front door', 'After', 'after', null],
+                    ['hallway-floor-entry', 'New plank flooring in the entry around the stair newel', null, 'detail', null],
+                ],
+            ],
+        ];
     }
 }
